@@ -648,6 +648,7 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
         (18, 19, N, N, Shop, "kiosk", Extra { icon: Some("newsagent"), ..Extra::default() }),
         (18, 19, N, N, Shop, "deli", black()),
         (18, 19, N, N, Shop, "department_store", Extra::default()),
+        (18, 19, N, N, Shop, "mall", Extra { icon: Some("department_store"), ..Extra::default() }),
         (18, 19, N, N, Shop, "outdoor", black()),
         (18, 19, N, N, Shop, "sports", black()),
         (18, 19, N, N, Shop, "doityourself", black()),
@@ -719,6 +720,8 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
         (20, 20, N, N, Shop, "vehicle_inspection", Extra::default()),
         (20, 20, N, N, Shop, "trade", Extra::default()),
         (20, 20, N, N, Shop, "wholesale", Extra { icon: Some("trade"), ..Extra::default() }),
+        // a shop without its own icon
+        (20, 20, N, N, Shop, "shop", Extra::default()),
 
         // Spot heights: summits and saddles with no name, labelled with their bare
         // elevation. Last in the list on purpose - the rank is the position here, so
@@ -753,7 +756,7 @@ pub static SHOP_TYPES: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
     POI_ENTRIES
         .iter()
         .filter(|(_, _, _, _, category, typ, _)| {
-            *category == Category::Shop && !FROM_OSM_POIS.contains(typ)
+            *category == Category::Shop && !FROM_OSM_POIS.contains(typ) && *typ != "shop"
         })
         .map(|(_, _, _, _, _, typ, _)| *typ)
         .chain(ALSO)
@@ -854,6 +857,46 @@ static SPORTS_SQL: LazyLock<String> = LazyLock::new(|| {
         ) AS t
         WHERE
             type <> 'sport' OR
+            NOT has_icon AND NOT EXISTS (SELECT 1 FROM osm_pois AS p WHERE p.osm_id = t.osm_id AND p.type IN ({known}))
+        "
+    )
+});
+
+/// The `osm_shops` select at the zooms that draw every shop. Shops without an icon
+/// become `shop`, one per object, and only when nothing else marks the object.
+static SHOPS_WITH_FALLBACK_SQL: LazyLock<String> = LazyLock::new(|| {
+    let quote = |typ: &str| format!("'{}'", typ.replace('\'', "''"));
+    let shops = SHOP_TYPES
+        .iter()
+        .map(|typ| quote(typ))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let known = POIS
+        .keys()
+        .map(|typ| quote(typ))
+        .collect::<Vec<_>>()
+        .join(", ");
+
+    format!(
+        "
+        SELECT DISTINCT ON (osm_id, type)
+            osm_id, geometry, name, extra, type
+        FROM (
+            SELECT
+                osm_id,
+                geometry,
+                name,
+                hstore('') AS extra,
+                CASE WHEN type IN ({shops}) THEN type ELSE 'shop' END AS type,
+                bool_or(type IN ({shops})) OVER (PARTITION BY osm_id) AS has_icon
+            FROM
+                osm_shops
+            WHERE
+                geometry && ST_Expand(ST_MakeEnvelope($1, $2, $3, $4, 3857), $5) AND
+                type NOT IN ('vacant', 'no', 'closed', 'disused', 'abandoned')
+        ) AS t
+        WHERE
+            type <> 'shop' OR
             NOT has_icon AND NOT EXISTS (SELECT 1 FROM osm_pois AS p WHERE p.osm_id = t.osm_id AND p.type IN ({known}))
         "
     )
@@ -1449,7 +1492,9 @@ pub async fn query(
             .map(|typ| format!("'{typ}'"))
             .collect::<Vec<_>>();
 
-        if !shop_types.is_empty() {
+        if drawn_at("shop", zoom) {
+            selects.push(&SHOPS_WITH_FALLBACK_SQL);
+        } else if !shop_types.is_empty() {
             shops_sql = format!(
                 "
             SELECT

@@ -86,6 +86,7 @@ pub fn pois(
     }
 
     poi_tags.entry("sport").or_default().push(("sport", "*"));
+    poi_tags.entry("shop").or_default().push(("shop", "*"));
 
     struct PoiGroup {
         category: Category,

@@ -2878,6 +2878,13 @@
     },
     {
       "key": "shop",
+      "value": "*",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/shop.svg",
+      "description": "Shops without their own icon. Rendered as icon from zoom 20."
+    },
+    {
+      "key": "shop",
       "value": "bicycle",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/bicycle.svg",
@@ -2917,6 +2924,13 @@
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/greengrocer.svg",
       "description": "Rendered as icon."
+    },
+    {
+      "key": "shop",
+      "value": "mall",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/department_store.svg",
+      "description": "Rendered as icon. Icon from zoom 18. Label (name/ref) from zoom 19."
     },
     {
       "key": "shop",
