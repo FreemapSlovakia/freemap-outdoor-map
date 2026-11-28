@@ -8,6 +8,12 @@ pub struct TileCoord {
 }
 
 impl TileCoord {
+    /// Whether the tile exists in the zoom's grid. A tile outside it would panic
+    /// when turned into an index key.
+    pub(crate) const fn is_valid(self) -> bool {
+        self.zoom < 32 && self.x < 1 << self.zoom && self.y < 1 << self.zoom
+    }
+
     pub(crate) const fn parent(self) -> Option<Self> {
         if self.zoom == 0 {
             return None;
@@ -47,7 +53,11 @@ impl FromStr for TileCoord {
         if iter.next().is_some() {
             return Err(TileCoordParseError::InvalidFormat);
         }
-        Ok(Self { zoom, x, y })
+        let coord = Self { zoom, x, y };
+        if !coord.is_valid() {
+            return Err(TileCoordParseError::OutOfRange);
+        }
+        Ok(coord)
     }
 }
 
@@ -55,6 +65,8 @@ impl FromStr for TileCoord {
 pub enum TileCoordParseError {
     #[error("invalid tile coordinate format")]
     InvalidFormat,
+    #[error("tile coordinate outside the zoom's grid")]
+    OutOfRange,
     #[error(transparent)]
     ParseInt(#[from] std::num::ParseIntError),
     #[error(transparent)]
@@ -220,5 +232,23 @@ mod tests {
 
             assert_eq!(decoded, t);
         }
+    }
+
+    #[test]
+    fn parse_rejects_tiles_outside_the_grid() {
+        assert!("5/19/31".parse::<TileCoord>().is_ok());
+        assert!("0/0/0".parse::<TileCoord>().is_ok());
+        assert!(matches!(
+            "5/19/40".parse::<TileCoord>(),
+            Err(TileCoordParseError::OutOfRange)
+        ));
+        assert!(matches!(
+            "5/32/0".parse::<TileCoord>(),
+            Err(TileCoordParseError::OutOfRange)
+        ));
+        assert!(matches!(
+            "40/0/0".parse::<TileCoord>(),
+            Err(TileCoordParseError::OutOfRange)
+        ));
     }
 }
