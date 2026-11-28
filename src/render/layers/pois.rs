@@ -393,7 +393,7 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
         (17, 18, N, N, Sport, "10pin", Extra { icon: Some("bowling_alley"), ..Extra::default() }),
         (17, 18, N, N, Sport, "9pin", Extra { icon: Some("bowling_alley"), ..Extra::default() }),
         // a sport without its own icon
-        (16, 17, N, N, Sport, "sport", Extra::default()),
+        (17, 18, N, N, Sport, "sport", Extra::default()),
         (14, 15, Y, Y, Water, "waterfall", Extra {
             replacements: build_replacements(&[
                 (r"^[Vv]odopád\b *", ""),
