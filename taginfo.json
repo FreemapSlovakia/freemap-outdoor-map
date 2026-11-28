@@ -1560,7 +1560,7 @@
       "value": "bowling_alley",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/bowling_alley.svg",
-      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+      "description": "Rendered as icon. Icon from zoom 17. Label (name/ref) from zoom 18."
     },
     {
       "key": "leisure",
@@ -1669,6 +1669,13 @@
     },
     {
       "key": "leisure",
+      "value": "disc_golf_course",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/disc_golf.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "leisure",
       "value": "dog_park",
       "object_types": ["area"],
       "description": "Rendered from zoom 0. Label (name) from zoom 12.",
@@ -1700,7 +1707,7 @@
       "value": "fitness_centre",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/fitness_centre.svg",
-      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+      "description": "Rendered as icon. Icon from zoom 17. Label (name/ref) from zoom 18."
     },
     {
       "key": "leisure",
@@ -2934,9 +2941,51 @@
     },
     {
       "key": "sport",
+      "value": "*",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/sport.svg",
+      "description": "Sports without their own icon. Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "10pin",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/bowling_alley.svg",
+      "description": "Rendered as icon. Icon from zoom 17. Label (name/ref) from zoom 18."
+    },
+    {
+      "key": "sport",
+      "value": "9pin",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/bowling_alley.svg",
+      "description": "Rendered as icon. Icon from zoom 17. Label (name/ref) from zoom 18."
+    },
+    {
+      "key": "sport",
+      "value": "archery",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/archery.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
       "value": "athletics",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/running.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "badminton",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/badminton.svg",
+      "description": "Rendered as icon. Icon from zoom 17. Label (name/ref) from zoom 18."
+    },
+    {
+      "key": "sport",
+      "value": "baseball",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/baseball.svg",
       "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
     },
     {
@@ -2948,7 +2997,56 @@
     },
     {
       "key": "sport",
+      "value": "beachvolleyball",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/volleyball.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "bmx",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/cycling.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "boules",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/boules.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "calisthenics",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/fitness_station.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "canoe",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/canoe.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "chess",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/chess.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
       "value": "climbing",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/climbing.svg",
+      "description": "Rendered as icon. Icon from zoom 15. Label (name/ref) from zoom 16."
+    },
+    {
+      "key": "sport",
+      "value": "climbing_adventure",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/climbing.svg",
       "description": "Rendered as icon. Icon from zoom 15. Label (name/ref) from zoom 16."
@@ -2962,10 +3060,38 @@
     },
     {
       "key": "sport",
+      "value": "disc_golf",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/disc_golf.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "dog_agility",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/dog_park.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "dog_racing",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/dog_park.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
       "value": "equestrian",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/horse_riding.svg",
       "description": "Rendered as icon. Icon from zoom 14. Label (name/ref) from zoom 15."
+    },
+    {
+      "key": "sport",
+      "value": "field_hockey",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/field_hockey.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
     },
     {
       "key": "sport",
@@ -2976,10 +3102,59 @@
     },
     {
       "key": "sport",
+      "value": "fitness",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/fitness_station.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "five-a-side",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/soccer.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "football",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/soccer.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
       "value": "free_flying",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/free_flying.svg",
       "description": "Rendered as icon. Icon from zoom 14. Label (name/ref) from zoom 15."
+    },
+    {
+      "key": "sport",
+      "value": "futsal",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/soccer.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "golf",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/golf_course.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "handball",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/handball.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "hockey",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/ice_hockey.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
     },
     {
       "key": "sport",
@@ -2997,6 +3172,13 @@
     },
     {
       "key": "sport",
+      "value": "ice_hockey",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/ice_hockey.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
       "value": "ice_skating",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/ice_skating.svg",
@@ -3004,9 +3186,107 @@
     },
     {
       "key": "sport",
+      "value": "karting",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/speedway.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "laser_tag",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/shooting.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
       "value": "miniature_golf",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/miniature_golf.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "model_aerodrome",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/aerodrome.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "motocross",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/speedway.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "motor",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/speedway.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "mtb",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/cycling.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "paddle_tennis",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/tennis.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "padel",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/tennis.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "paintball",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/shooting.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "petanque",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/boules.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "pilates",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/yoga.svg",
+      "description": "Rendered as icon. Icon from zoom 17. Label (name/ref) from zoom 18."
+    },
+    {
+      "key": "sport",
+      "value": "rc_car",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/speedway.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "roller_skating",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/ice_skating.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "rowing",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/canoe.svg",
       "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
     },
     {
@@ -3025,6 +3305,27 @@
     },
     {
       "key": "sport",
+      "value": "skateboard",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/skateboard.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "skating",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/ice_skating.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "ski_jumping",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/ski_jumping.svg",
+      "description": "Rendered as icon. Icon from zoom 15. Label (name/ref) from zoom 16."
+    },
+    {
+      "key": "sport",
       "value": "skiing",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/skiing.svg",
@@ -3039,9 +3340,30 @@
     },
     {
       "key": "sport",
+      "value": "squash",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/tennis.svg",
+      "description": "Rendered as icon. Icon from zoom 17. Label (name/ref) from zoom 18."
+    },
+    {
+      "key": "sport",
       "value": "swimming",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/water_park.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "table_tennis",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/table_tennis.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "team_handball",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/handball.svg",
       "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
     },
     {
@@ -3057,6 +3379,13 @@
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/volleyball.svg",
       "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "yoga",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/yoga.svg",
+      "description": "Rendered as icon. Icon from zoom 17. Label (name/ref) from zoom 18."
     },
     {
       "key": "tourism",

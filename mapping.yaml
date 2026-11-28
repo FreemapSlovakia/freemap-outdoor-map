@@ -1375,14 +1375,16 @@ tables:
           include:
             - access
     filters:
+      # a closed raceway or footway is still a line, not a sports area
       filter: |
         !("shop" in tags) &&
+        !("highway" in tags) &&
         (
           !(
             "club" in tags ||
             any(keys(tags), { # matches "^(disused|abandoned|ruins|demolished|removed|destroyed|was):(leisure|natural|amenity|highway)" })
           ) ||
-          any(["leisure", "natural", "amenity", "highway"], # in tags)
+          any(["leisure", "natural", "amenity"], # in tags)
         )
     type: point_or_polygon
     mapping:

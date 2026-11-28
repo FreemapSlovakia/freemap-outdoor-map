@@ -290,6 +290,7 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
             ..Extra::default()
         }),
         (15, 16, N, N, Sport, "climbing", Extra::default()),
+        (15, 16, N, N, Sport, "climbing_adventure", Extra { icon: Some("climbing"), ..Extra::default() }),
         (14, 15, N, N, Sport, "free_flying", Extra::default()),
         (15, 16, N, N, Sport, "shooting", Extra::default()),
         (15, 16, N, N, Historic, "bunker", Extra::default()),
@@ -336,17 +337,63 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
         // unlabelled: a pin's name is only its hole number
         (18, NN, N, N, Sport, "golf_pin", Extra::default()),
         (16, 17, N, N, Sport, "cycling", Extra::default()),
+        (16, 17, N, N, Sport, "bmx", Extra { icon: Some("cycling"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "mtb", Extra { icon: Some("cycling"), ..Extra::default() }),
         (16, 17, N, N, Sport, "soccer", Extra::default()),
+        (16, 17, N, N, Sport, "football", Extra { icon: Some("soccer"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "futsal", Extra { icon: Some("soccer"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "five-a-side", Extra { icon: Some("soccer"), ..Extra::default() }),
         (16, 17, N, N, Sport, "tennis", Extra::default()),
+        (16, 17, N, N, Sport, "paddle_tennis", Extra { icon: Some("tennis"), ..Extra::default() }),
+        (17, 18, N, N, Sport, "squash", Extra { icon: Some("tennis"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "padel", Extra { icon: Some("tennis"), ..Extra::default() }),
+        (17, 18, N, N, Sport, "badminton", Extra::default()),
         (16, 17, N, N, Sport, "basketball", Extra::default()),
         (16, 17, N, N, Sport, "volleyball", Extra::default()),
+        (16, 17, N, N, Sport, "beachvolleyball", Extra { icon: Some("volleyball"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "handball", Extra::default()),
+        (16, 17, N, N, Sport, "team_handball", Extra { icon: Some("handball"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "table_tennis", Extra::default()),
+        (16, 17, N, N, Sport, "boules", Extra::default()),
+        (16, 17, N, N, Sport, "petanque", Extra { icon: Some("boules"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "archery", Extra::default()),
+        (16, 17, N, N, Sport, "disc_golf", Extra::default()),
+        (16, 17, N, N, Sport, "disc_golf_course", Extra { icon: Some("disc_golf"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "skateboard", Extra::default()),
         (16, 17, N, N, Sport, "ice_skating", Extra::default()),
-        (16, 17, N, N, Sport, "fitness_centre", Extra::default()),
+        (16, 17, N, N, Sport, "skating", Extra { icon: Some("ice_skating"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "ice_hockey", Extra::default()),
+        (16, 17, N, N, Sport, "field_hockey", Extra::default()),
+        (16, 17, N, N, Sport, "hockey", Extra { icon: Some("ice_hockey"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "roller_skating", Extra { icon: Some("ice_skating"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "chess", Extra::default()),
+        (17, 18, N, N, Sport, "yoga", Extra::default()),
+        (17, 18, N, N, Sport, "pilates", Extra { icon: Some("yoga"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "baseball", Extra::default()),
+        (16, 17, N, N, Sport, "canoe", Extra::default()),
+        (16, 17, N, N, Sport, "rowing", Extra { icon: Some("canoe"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "motocross", Extra { icon: Some("speedway"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "karting", Extra { icon: Some("speedway"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "motor", Extra { icon: Some("speedway"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "rc_car", Extra { icon: Some("speedway"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "golf", Extra { icon: Some("golf_course"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "model_aerodrome", Extra { icon: Some("aerodrome"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "paintball", Extra { icon: Some("shooting"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "laser_tag", Extra { icon: Some("shooting"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "dog_agility", Extra { icon: Some("dog_park"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "dog_racing", Extra { icon: Some("dog_park"), ..Extra::default() }),
+        (17, 18, N, N, Sport, "fitness_centre", Extra::default()),
         (16, 17, N, N, Sport, "fitness_station", Extra::default()),
+        (16, 17, N, N, Sport, "fitness", Extra { icon: Some("fitness_station"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "calisthenics", Extra { icon: Some("fitness_station"), ..Extra::default() }),
         (16, 17, N, N, Sport, "running", Extra::default()),
         (16, 17, N, N, Sport, "athletics", Extra { icon: Some("running"), ..Extra::default() }),
         (16, 17, N, N, Sport, "swimming", Extra { icon: Some("water_park"), ..Extra::default() }),
-        (16, 17, N, N, Sport, "bowling_alley", Extra::default()),
+        (17, 18, N, N, Sport, "bowling_alley", Extra::default()),
+        (17, 18, N, N, Sport, "10pin", Extra { icon: Some("bowling_alley"), ..Extra::default() }),
+        (17, 18, N, N, Sport, "9pin", Extra { icon: Some("bowling_alley"), ..Extra::default() }),
+        // a sport without its own icon
+        (16, 17, N, N, Sport, "sport", Extra::default()),
         (14, 15, Y, Y, Water, "waterfall", Extra {
             replacements: build_replacements(&[
                 (r"^[Vv]odopád\b *", ""),
@@ -570,6 +617,7 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
         (14, NN, N, N, RoadsAndPaths, "safety_rope", Extra::default()),
         (14, NN, N, N, RoadsAndPaths, "rungs", Extra::default()),
         (14, 15, N, N, Sport, "skiing", Extra::default()),
+        (15, 16, N, N, Sport, "ski_jumping", Extra::default()),
         (14, 15, N, N, Health, "hospital", Extra {
             replacements: build_replacements(&[(r"^[Nn]emocnica\b", "Nem.")]),
             ..Extra::default()
@@ -763,6 +811,53 @@ fn build_poi_z_order_case(column: &str) -> String {
 
 /// Built once: the `CASE` is the same text for every tile.
 static POI_Z_ORDER_CASE: LazyLock<String> = LazyLock::new(|| build_poi_z_order_case("type"));
+
+/// The `osm_sports` select. Sports without an icon become `sport`, one per object, and only
+/// when nothing else marks the object.
+static SPORTS_SQL: LazyLock<String> = LazyLock::new(|| {
+    let known = POIS
+        .keys()
+        .map(|typ| format!("'{}'", typ.replace('\'', "''")))
+        .collect::<Vec<_>>()
+        .join(", ");
+
+    format!(
+        "
+        SELECT DISTINCT ON (osm_id, type)
+            osm_id, geometry, name, extra, type
+        FROM (
+            SELECT
+                osm_id,
+                geometry,
+                name,
+                hstore(ARRAY[
+                    'access', tags->'access'
+                ]) AS extra,
+                CASE WHEN type IN ({known}) THEN type ELSE 'sport' END AS type,
+                bool_or(type IN ({known})) OVER (PARTITION BY osm_id) AS has_icon
+            FROM
+                osm_sports AS s
+            WHERE
+                geometry && ST_Expand(ST_MakeEnvelope($1, $2, $3, $4, 3857), $5) AND
+                osm_id NOT IN (SELECT osm_id FROM osm_pois WHERE type IN ('leisure_miniature_golf', 'leisure_horse_riding')) AND
+                -- a closed raceway is still a line, imported as an area only because it is closed
+                -- TODO remove after re-import: mapping.yaml now keeps highways out of osm_sports
+                NOT EXISTS (SELECT 1 FROM osm_roads AS r WHERE r.osm_id = s.osm_id AND r.type = 'raceway') AND
+                -- the leisure icon already marks these
+                NOT (
+                    type IN ('10pin', '9pin', 'fitness', 'calisthenics', 'disc_golf', 'golf') AND
+                    EXISTS (
+                        SELECT 1 FROM osm_pois AS p
+                        WHERE p.osm_id = s.osm_id AND p.type IN ('bowling_alley', 'fitness_centre', 'fitness_station', 'disc_golf_course', 'golf_course')
+                    )
+                )
+        ) AS t
+        WHERE
+            type <> 'sport' OR
+            NOT has_icon AND NOT EXISTS (SELECT 1 FROM osm_pois AS p WHERE p.osm_id = t.osm_id AND p.type IN ({known}))
+        "
+    )
+});
 
 /// Whether any definition of `typ` is drawn at `zoom`.
 fn drawn_at(typ: &str, zoom: u8) -> bool {
@@ -1308,22 +1403,7 @@ pub async fn query(
 
         selects.push(&z14_sql);
 
-        // TODO filter only used sports
-        selects.push("
-            SELECT
-                osm_id,
-                geometry,
-                name,
-                hstore(ARRAY[
-                    'access', tags->'access'
-                ]) AS extra,
-                type
-            FROM
-                osm_sports
-            WHERE
-                geometry && ST_Expand(ST_MakeEnvelope($1, $2, $3, $4, 3857), $5) AND
-                osm_id NOT IN (SELECT osm_id FROM osm_pois WHERE type IN ('leisure_miniature_golf', 'leisure_horse_riding'))
-        ");
+        selects.push(&SPORTS_SQL);
 
         selects.push(
             "

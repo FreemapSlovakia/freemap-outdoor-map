@@ -85,6 +85,8 @@ pub fn pois(
         poi_tags.entry(value).or_default().push((key, value));
     }
 
+    poi_tags.entry("sport").or_default().push(("sport", "*"));
+
     struct PoiGroup {
         category: Category,
         tags: Vec<IndexMap<&'static str, &'static str>>,
