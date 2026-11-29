@@ -2,7 +2,10 @@ use crate::render::{
     Feature,
     colors::{self, ContextExt},
     ctx::Ctx,
-    draw::{hatch::hatch_geometry, path_geom::path_geometry},
+    draw::{
+        hatch::{hatch_geometry, zoom_spacing},
+        path_geom::path_geometry,
+    },
     layer_render_error::LayerRenderResult,
     projectable::TileProjectable,
 };
@@ -34,7 +37,7 @@ pub fn render(ctx: &Ctx, context: &Context, rows: Vec<Feature>) -> LayerRenderRe
 
     let tile_projector = &ctx.tile_projector;
 
-    let d = 4.0f64.max(1.33f64.powf(zoom as f64) / 20.0).round();
+    let d = zoom_spacing(zoom);
 
     for row in rows {
         let geom = row.get_geometry()?;

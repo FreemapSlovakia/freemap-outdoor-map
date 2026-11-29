@@ -6,6 +6,12 @@ use crate::render::{
 use cairo::Context;
 use geo::{BoundingRect, Geometry, LineString};
 
+/// Hatch spacing for `zoom`, growing slower than the map scale so a hatch stays
+/// a texture when zoomed in.
+pub fn zoom_spacing(zoom: u8) -> f64 {
+    4.0f64.max(1.33f64.powf(f64::from(zoom)) / 20.0).round()
+}
+
 pub fn hatch_geometry(
     context: &Context,
     geom: &Geometry,

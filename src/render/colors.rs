@@ -213,6 +213,9 @@ pub const AREA_LABEL: Color = parse_color("hsl(0, 0%, 33%)");
 pub const BEACH: Color = parse_color("hsl(60, 90%, 85%)");
 pub const BROWNFIELD: Color = parse_color("hsl(30, 30%, 68%)");
 pub const BUILDING: Color = parse_color("hsl(0, 0%, 50%)");
+/// A construction-site board's yellow and black, both muted.
+pub const BUILDING_CONSTRUCTION: Color = parse_color("hsl(50, 35%, 82%)");
+pub const BUILDING_CONSTRUCTION_STRIPE: Color = parse_color("hsl(0, 0%, 68%)");
 pub const BRIDLEWAY: Color = parse_color("hsl(120, 50%, 30%)");
 pub const BRIDLEWAY2: Color = parse_color("hsl(120, 50%, 80%)");
 pub const COLLEGE: Color = parse_color("hsl(60, 85%, 92%)");

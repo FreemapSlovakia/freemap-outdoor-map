@@ -2,7 +2,10 @@ use crate::render::{
     Feature,
     colors::{self, ContextExt},
     ctx::Ctx,
-    draw::path_geom::path_geometry,
+    draw::{
+        hatch::{hatch_geometry, zoom_spacing},
+        path_geom::path_geometry,
+    },
     layer_render_error::LayerRenderResult,
     projectable::TileProjectable,
 };
@@ -59,12 +62,16 @@ pub fn render(ctx: &Ctx, context: &Context, rows: &[Feature]) -> LayerRenderResu
     context.save()?;
 
     for row in rows {
-        let geom = row.get_geometry()?.project_to_tile(&ctx.tile_projector);
+        let unprojected = row.get_geometry()?;
+        let geom = unprojected.project_to_tile(&ctx.tile_projector);
 
         path_geometry(context, &geom);
 
         match lifecycle(row.get_string("type")?) {
-            Some(Lifecycle::Construction) => draw_dashed(context, Some(0.5))?,
+            Some(Lifecycle::Construction) => {
+                draw_construction(ctx, context, &unprojected, &geom)?;
+                draw_dashed(context, None)?;
+            }
             Some(Lifecycle::Disused) => draw_dashed(context, Some(0.66))?,
             Some(Lifecycle::Abandoned) => draw_dashed(context, Some(0.33))?,
             Some(Lifecycle::Ruins) => draw_dashed(context, None)?,
@@ -76,6 +83,42 @@ pub fn render(ctx: &Ctx, context: &Context, rows: &[Feature]) -> LayerRenderResu
     }
 
     context.restore()?;
+
+    Ok(())
+}
+
+/// Diagonal stripes of a construction-site board.
+fn draw_construction(
+    ctx: &Ctx,
+    context: &Context,
+    unprojected: &geo::Geometry,
+    projected: &geo::Geometry,
+) -> Result<(), cairo::Error> {
+    context.save()?;
+    context.clip_preserve();
+
+    context.set_source_color(colors::BUILDING_CONSTRUCTION);
+    context.fill()?;
+
+    let spacing = zoom_spacing(ctx.zoom);
+
+    context.set_dash(&[], 0.0);
+    context.set_line_width(spacing / 2.0);
+    context.set_source_color(colors::BUILDING_CONSTRUCTION_STRIPE);
+    hatch_geometry(
+        context,
+        unprojected,
+        &ctx.tile_projector,
+        ctx.zoom,
+        spacing,
+        -45.0,
+    )?;
+    context.stroke()?;
+
+    context.restore()?;
+
+    // Restore the outline for the dashed stroke that follows.
+    path_geometry(context, projected);
 
     Ok(())
 }
