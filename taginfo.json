@@ -3083,14 +3083,14 @@
       "key": "sport",
       "value": "dog_agility",
       "object_types": ["node", "area"],
-      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/dog_park.svg",
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/dog_agility.svg",
       "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
     },
     {
       "key": "sport",
       "value": "dog_racing",
       "object_types": ["node", "area"],
-      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/dog_park.svg",
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/dog_agility.svg",
       "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
     },
     {
