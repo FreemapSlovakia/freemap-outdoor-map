@@ -32,6 +32,11 @@ static REPLACEMENTS: LazyLock<Vec<Replacement>> = LazyLock::new(|| {
     ]
 });
 
+/// Smallest area, in ground m², whose name is drawn at `zoom`.
+pub fn min_label_area(zoom: u8) -> f32 {
+    2_400_000.0f32 / (2.0f32 * (zoom as f32 - 10.0)).exp2()
+}
+
 pub async fn query(
     ctx: &Ctx,
     client: &tokio_postgres::Client,
@@ -88,7 +93,7 @@ pub async fn query(
         .query(
             &sql,
             &ctx.bbox_query_params(Some(512.0))
-                .push(2_400_000.0f32 / (2.0f32 * (ctx.zoom as f32 - 10.0)).exp2())
+                .push(min_label_area(ctx.zoom))
                 .as_params(),
         )
         .await

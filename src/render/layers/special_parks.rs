@@ -4,6 +4,7 @@ use crate::render::{
     ctx::Ctx,
     draw::path_geom::{path_geometry, path_line_string_with_offset, walk_geometry_line_strings},
     layer_render_error::LayerRenderResult,
+    layers::landcover_names::min_label_area,
     projectable::TileProjectable,
 };
 use cairo::Context;
@@ -19,11 +20,18 @@ pub async fn query(
             osm_landcovers
         WHERE
             type IN ('zoo', 'theme_park', 'resort') AND
+            -- the threshold of the name, so the two appear together
+            area >= $6 AND
             geometry && ST_Expand(ST_MakeEnvelope($1, $2, $3, $4, 3857), $5)
     ";
 
     client
-        .query(sql, &ctx.bbox_query_params(Some(10.0)).as_params())
+        .query(
+            sql,
+            &ctx.bbox_query_params(Some(10.0))
+                .push(min_label_area(ctx.zoom))
+                .as_params(),
+        )
         .await
 }
 

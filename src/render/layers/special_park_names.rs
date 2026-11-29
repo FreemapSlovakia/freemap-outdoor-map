@@ -8,6 +8,7 @@ use crate::render::{
         text::{TextOptions, draw_text},
     },
     layer_render_error::LayerRenderResult,
+    layers::landcover_names::min_label_area,
     projectable::TileProjectable,
 };
 use cairo::Context;
@@ -26,13 +27,20 @@ pub async fn query(
         WHERE
             name <> '' AND
             type IN ('zoo', 'theme_park', 'resort') AND
+            -- a point has no area; nothing else draws it
+            (area >= $6 OR area = 0) AND
             geometry && ST_Expand(ST_MakeEnvelope($1, $2, $3, $4, 3857), $5)
         ORDER BY
             osm_id
     ";
 
     client
-        .query(sql, &ctx.bbox_query_params(Some(512.0)).as_params())
+        .query(
+            sql,
+            &ctx.bbox_query_params(Some(512.0))
+                .push(min_label_area(ctx.zoom))
+                .as_params(),
+        )
         .await
 }
 
@@ -44,7 +52,6 @@ pub fn render(
 ) -> LayerRenderResult {
     let _span = tracy_client::span!("special_park_names::render");
 
-    // TODO consired area
     // TODO maybe move to landcover_names.rs
 
     let text_options = TextOptions {
