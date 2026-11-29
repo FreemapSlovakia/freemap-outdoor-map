@@ -1461,6 +1461,23 @@ pub async fn query(
             WHERE
                 geometry && ST_Expand(ST_MakeEnvelope($1, $2, $3, $4, 3857), $5) AND
                 building IN ('chapel', 'church', 'temple', 'mosque', 'cathedral', 'synagogue')
+
+            UNION ALL
+
+            -- a third of chapels lack amenity=place_of_worship
+            SELECT
+                osm_id,
+                ST_PointOnSurface(geometry) AS geometry,
+                name,
+                hstore('') as extra,
+                type
+            FROM
+                osm_buildings b
+            WHERE
+                geometry && ST_Expand(ST_MakeEnvelope($1, $2, $3, $4, 3857), $5) AND
+                type IN ('chapel', 'church', 'temple', 'mosque', 'cathedral', 'synagogue') AND
+                NOT EXISTS (SELECT 1 FROM osm_place_of_worships w WHERE w.osm_id = b.osm_id) AND
+                NOT EXISTS (SELECT 1 FROM osm_pois p WHERE p.osm_id = b.osm_id)
         ",
         );
     }

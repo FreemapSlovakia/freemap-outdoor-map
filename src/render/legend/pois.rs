@@ -547,8 +547,8 @@ fn build_poi_tags(
                 tags.push(("power", "generator"));
                 tags.push(("generator:source", "wind")); // OR method = 'wind_turbine'
             }
-            // These reach the map only through `osm_place_of_worships`, whose `building`
-            // column is a plain string, not a `mapping_value` - so unlike most types they
+            // These reach the map only through the `building` of `osm_place_of_worships` or
+            // the `type` of `osm_buildings`, neither a `mapping_value` - so unlike most types they
             // have no entry in mapping.yaml to fall through to, and a missing arm here
             // leaves the item with no tags at all.
             "church" | "chapel" | "synagogue" | "mosque" | "cathedral" | "temple" => {

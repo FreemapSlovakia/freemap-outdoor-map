@@ -1332,7 +1332,9 @@ pub fn render(
         );
     }
 
-    if zoom >= 17 {
+    // with the shops and offices: most are companies, apartment blocks or parts of
+    // grounds that carry the name already
+    if zoom >= 20 {
         prefetcher.add(
             "building_names",
             None,

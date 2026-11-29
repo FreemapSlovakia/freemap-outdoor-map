@@ -25,6 +25,8 @@ pub async fn query(
             osm_buildings.name <> '' AND
             osm_buildings.geometry && ST_Expand(ST_MakeEnvelope($1, $2, $3, $4, 3857), $5) AND
             osm_buildings.type <> 'no' AND
+            -- drawn as POIs
+            osm_buildings.type NOT IN ('chapel', 'church', 'temple', 'mosque', 'cathedral', 'synagogue') AND
             osm_landcovers.osm_id IS NULL AND
             osm_pois.osm_id IS NULL AND
             osm_place_of_worships.osm_id IS NULL AND
