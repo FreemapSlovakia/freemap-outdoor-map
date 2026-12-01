@@ -257,6 +257,20 @@
     },
     {
       "key": "amenity",
+      "value": "binoculars",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/binoculars.svg",
+      "description": "Rendered as icon. Icon from zoom 17. Label (name/ref) from zoom 18."
+    },
+    {
+      "key": "amenity",
+      "value": "boat_rental",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/boat_rental.svg",
+      "description": "Rendered as icon. Icon from zoom 17. Label (name/ref) from zoom 18."
+    },
+    {
+      "key": "amenity",
       "value": "bureau_de_change",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/bureau_de_change.svg",
@@ -404,6 +418,13 @@
     },
     {
       "key": "amenity",
+      "value": "dive_centre",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/scuba_diving.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "amenity",
       "value": "doctors",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/doctors.svg",
@@ -485,6 +506,13 @@
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/hunting_stand.svg",
       "description": "Rendered as icon. Icon from zoom 15. Label (name/ref) from zoom 16."
+    },
+    {
+      "key": "amenity",
+      "value": "hydrant",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/fire_hydrant.svg",
+      "description": "Rendered as icon. Icon from zoom 20. No label."
     },
     {
       "key": "amenity",
@@ -656,6 +684,13 @@
     },
     {
       "key": "emergency",
+      "value": "fire_hydrant",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/fire_hydrant.svg",
+      "description": "Rendered as icon. Icon from zoom 20. No label."
+    },
+    {
+      "key": "emergency",
       "value": "landing_site",
       "object_types": ["node", "area"],
       "icon_url": "https://outdoor.tiles.freemap.sk/legend/poi_landing_site?mode=taginfo",
@@ -769,6 +804,34 @@
     {
       "key": "barrier",
       "value": "gate",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/gate.svg",
+      "description": "Rendered as icon. Icon from zoom 18. No label."
+    },
+    {
+      "key": "barrier",
+      "value": "wicket_gate",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/gate.svg",
+      "description": "Rendered as icon. Icon from zoom 18. No label."
+    },
+    {
+      "key": "barrier",
+      "value": "sliding_gate",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/gate.svg",
+      "description": "Rendered as icon. Icon from zoom 18. No label."
+    },
+    {
+      "key": "barrier",
+      "value": "hampshire_gate",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/gate.svg",
+      "description": "Rendered as icon. Icon from zoom 18. No label."
+    },
+    {
+      "key": "barrier",
+      "value": "bump_gate",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/gate.svg",
       "description": "Rendered as icon. Icon from zoom 18. No label."
@@ -1620,6 +1683,13 @@
     },
     {
       "key": "leisure",
+      "value": "slipway",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/slipway.svg",
+      "description": "Rendered as icon. Icon from zoom 17. Label (name/ref) from zoom 18."
+    },
+    {
+      "key": "leisure",
       "value": "track",
       "object_types": ["area"],
       "description": "Rendered from zoom 13. Label (name) from zoom 12.",
@@ -1698,6 +1768,13 @@
     {
       "key": "leisure",
       "value": "bird_hide",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/bird_hide.svg",
+      "description": "Rendered as icon. Icon from zoom 15. Label (name/ref) from zoom 16."
+    },
+    {
+      "key": "leisure",
+      "value": "wildlife_hide",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/bird_hide.svg",
       "description": "Rendered as icon. Icon from zoom 15. Label (name/ref) from zoom 16."
@@ -1815,6 +1892,13 @@
     },
     {
       "key": "man_made",
+      "value": "cairn",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/cairn.svg",
+      "description": "Rendered as icon. Icon from zoom 18. Label (name/ref) from zoom 19."
+    },
+    {
+      "key": "man_made",
       "value": "chimney",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/chimney.svg",
@@ -1889,6 +1973,13 @@
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/water_works.svg",
       "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "man_made",
+      "value": "surveillance",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/surveillance.svg",
+      "description": "Rendered as icon. Icon from zoom 20. No label."
     },
     {
       "key": "man_made",
@@ -3301,6 +3392,13 @@
       "value": "rowing",
       "object_types": ["node", "area"],
       "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/canoe.svg",
+      "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
+    },
+    {
+      "key": "sport",
+      "value": "scuba_diving",
+      "object_types": ["node", "area"],
+      "icon_url": "https://raw.githubusercontent.com/FreemapSlovakia/freemap-outdoor-map/refs/heads/main/images/scuba_diving.svg",
       "description": "Rendered as icon. Icon from zoom 16. Label (name/ref) from zoom 17."
     },
     {

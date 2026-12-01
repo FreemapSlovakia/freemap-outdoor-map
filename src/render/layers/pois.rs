@@ -328,6 +328,7 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
         (18, 19, N, N, Health, "defibrillator", Extra { needs_access: Some(false), ..Extra::default() }),
         (18, 19, N, N, Transport, "bicycle_parking", Extra::default()),
         (17, 18, N, N, Transport, "bicycle_rental", Extra::default()),
+        (17, 18, N, N, Transport, "boat_rental", Extra::default()),
         (17, 18, N, N, Transport, "bicycle_repair_station", Extra::default()),
         (17, 18, N, N, Transport, "car_rental", Extra::default()),
         (16, 17, N, N, Culture, "dance", Extra::default()),
@@ -372,6 +373,8 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
         (16, 17, N, N, Sport, "baseball", Extra::default()),
         (16, 17, N, N, Sport, "canoe", Extra::default()),
         (16, 17, N, N, Sport, "rowing", Extra { icon: Some("canoe"), ..Extra::default() }),
+        (16, 17, N, N, Sport, "scuba_diving", Extra::default()),
+        (16, 17, N, N, Sport, "dive_centre", Extra { icon: Some("scuba_diving"), ..Extra::default() }),
         (16, 17, N, N, Sport, "motocross", Extra { icon: Some("speedway"), ..Extra::default() }),
         (16, 17, N, N, Sport, "karting", Extra { icon: Some("speedway"), ..Extra::default() }),
         (16, 17, N, N, Sport, "motor", Extra { icon: Some("speedway"), ..Extra::default() }),
@@ -476,6 +479,7 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
         (15, 16, Y, N, Accommodation, "lean_to", Extra::default()),
         (15, 16, N, N, Other, "hunting_stand", Extra::default()),
         (15, 16, N, N, Other, "bird_hide", Extra::default()),
+        (15, 16, N, N, Other, "wildlife_hide", Extra { icon: Some("bird_hide"), ..Extra::default() }),
         (14, 15, Y, Y, Tourism, "viewpoint", Extra {
             replacements: build_replacements(&[
                 (r"^[Vv]yhliadka\b *", ""),
@@ -488,6 +492,7 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
         // A ticket machine is how a walker gets home by bus.
         (18, 19, N, N, Transport, "public_transport_tickets", Extra::default()),
         (15, 16, N, N, Transport, "ferry_terminal", Extra::default()),
+        (17, 18, N, N, Transport, "slipway", Extra::default()),
         (15, 16, Y, N, Transport, "public_transport", Extra::default()),
         (15, 16, N, N, Religion, "tower_bell_tower", Extra::default()),
         (15, 15, N, Y, NaturalPoi, "tree_protected", Extra { color: Some(colors::POI_TREE), text_color: Some(colors::TREE), ..Extra::default() }),
@@ -510,6 +515,7 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
         (17, 18, N, N, Religion, "tree_shrine", Extra { icon: Some("cross"), ..Extra::default() }), // NOTE cross is also on lower zoom
         (16, 17, N, Y, NaturalPoi, "rock", Extra::default()),
         (16, 17, N, Y, NaturalPoi, "stone", Extra::default()),
+        (18, 19, N, N, ManMade, "cairn", Extra::default()),
         (16, 17, N, Y, NaturalPoi, "sinkhole", Extra::default()),
         (18, 19, N, N, Facility, "post_box", Extra::default()),
         (18, 19, N, N, Facility, "parcel_locker", Extra::default()),
@@ -538,6 +544,7 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
         (15, 16, N, N, ManMade, "lighthouse", Extra::default()),
         (16, 17, N, N, ManMade, "telescope_dish", Extra::default()),
         (17, 18, N, N, ManMade, "telescope_dome", Extra::default()),
+        (17, 18, N, N, Tourism, "binoculars", Extra::default()),
         (15, 16, N, N, Historic, "obelisk", Extra::default()),
         (15, 16, N, N, Culture, "casino", Extra::default()),
         (15, 16, N, N, Culture, "gallery", Extra::default()),
@@ -603,6 +610,10 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
         (18, NN, N, N, Facility, "waste_disposal", Extra::default()),
         (19, 20, N, N, Facility, "excrement_bags", Extra::default()),
         (19, NN, N, N, Facility, "waste_basket", Extra::default()),
+        (20, NN, N, N, Facility, "fire_hydrant", Extra { needs_access: Some(false), ..Extra::default() }),
+        (20, NN, N, N, Facility, "hydrant", Extra { icon: Some("fire_hydrant"), needs_access: Some(false), ..Extra::default() }),
+        // TODO skip surveillance=indoor (~3% of cameras); needs `surveillance` in the pois tags include
+        (20, NN, N, N, Other, "surveillance", Extra { needs_access: Some(false), ..Extra::default() }),
         (16, NN, N, N, Other, "feeding_place", Extra { icon: Some("manger"), ..Extra::default() }),
         (16, NN, N, N, Other, "game_feeding", Extra { icon: Some("manger"), ..Extra::default() }),
         (15, 16, N, N, Historic, "ruins", Extra::default()),
@@ -610,6 +621,10 @@ static POI_ENTRIES: LazyLock<Vec<PoiEntry>> = LazyLock::new(|| {
         (18, 19, N, N, Historic, "building_ruins", Extra { icon: Some("ruins"), ..Extra::default() }),
         (15, 15, N, Y, NaturalPoi, "tree", Extra { color: Some(colors::POI_TREE), text_color: Some(colors::TREE), ..Extra::default() }),
         (18, NN, N, N, Barrier, "gate", Extra::default()),
+        (18, NN, N, N, Barrier, "wicket_gate", Extra { icon: Some("gate"), ..Extra::default() }),
+        (18, NN, N, N, Barrier, "sliding_gate", Extra { icon: Some("gate"), ..Extra::default() }),
+        (18, NN, N, N, Barrier, "hampshire_gate", Extra { icon: Some("gate"), ..Extra::default() }),
+        (18, NN, N, N, Barrier, "bump_gate", Extra { icon: Some("gate"), ..Extra::default() }),
         (15, NN, Y, N, RoadsAndPaths, "guidepost_noname", Extra { icon: Some("guidepost_x"), ..Extra::default() }),
         (16, NN, Y, N, RoadsAndPaths, "route_marker", Extra { icon: Some("guidepost_x"), ..Extra::default() }),
         // Ranked below the named features they are often tagged on or beside.
@@ -848,10 +863,10 @@ static SPORTS_SQL: LazyLock<String> = LazyLock::new(|| {
                 NOT EXISTS (SELECT 1 FROM osm_roads AS r WHERE r.osm_id = s.osm_id AND r.type = 'raceway') AND
                 -- the leisure icon already marks these
                 NOT (
-                    type IN ('10pin', '9pin', 'fitness', 'calisthenics', 'disc_golf', 'golf') AND
+                    type IN ('10pin', '9pin', 'fitness', 'calisthenics', 'disc_golf', 'golf', 'scuba_diving') AND
                     EXISTS (
                         SELECT 1 FROM osm_pois AS p
-                        WHERE p.osm_id = s.osm_id AND p.type IN ('bowling_alley', 'fitness_centre', 'fitness_station', 'disc_golf_course', 'golf_course')
+                        WHERE p.osm_id = s.osm_id AND p.type IN ('bowling_alley', 'fitness_centre', 'fitness_station', 'disc_golf_course', 'golf_course', 'dive_centre')
                     )
                 )
         ) AS t
@@ -1432,6 +1447,17 @@ pub async fn query(
                     FROM osm_pois b
                     WHERE
                         type = 'landing_site' AND
+                        osm_pois.osm_id = b.osm_id
+                )
+            ) AND
+            -- A hydrant tagged both amenity=hydrant and emergency=fire_hydrant imports twice.
+            (
+                type <> 'hydrant' OR
+                NOT EXISTS (
+                    SELECT 1
+                    FROM osm_pois b
+                    WHERE
+                        type = 'fire_hydrant' AND
                         osm_pois.osm_id = b.osm_id
                 )
             ) AND

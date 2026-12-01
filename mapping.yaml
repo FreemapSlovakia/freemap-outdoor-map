@@ -1095,7 +1095,6 @@ tables:
                 - watering_place
                 - weighbridge
                 - workshop
-          # only gate, lift_gate and swing_gate is renderred now
           barrier:
             mapping:
               barrier:
@@ -1258,6 +1257,7 @@ tables:
               man_made:
                 - adit
                 - beehive
+                - cairn
                 - charge_point
                 - chimney
                 - communications_tower
@@ -1273,6 +1273,7 @@ tables:
                 - silo
                 - spring_box
                 - storage_tank
+                - surveillance
                 - telescope
                 - tower
                 - mast
