@@ -12,7 +12,9 @@
 #   src_dir       the shading script's smooth2m/
 #   vrt           mosaic over src_dir
 #   dem_tif       consolidated single raster
-#   valid_range   optional {min, max} in metres; heights outside become nodata
+#   valid_range   optional {min, max} in metres; heights outside become nodata.
+#                 Optional `below_to` floors the low tail to that constant
+#                 instead, which is how a dithered sea keeps its 0 m coastline
 #   gpkg          output; its stem also names the offset partials
 #   table         layer name inside the GPKG
 #   height_col    attribute carrying the elevation
@@ -49,11 +51,28 @@ def consolidate [cfg: record]: nothing -> nothing {
     # levels, where the terrain itself reaches 2754 m.
     let vr = ($cfg | get -o valid_range)
     if $vr != null {
-        print $"    dropping heights outside ($vr.min)..($vr.max) m to nodata"
+        # `below_to` floors the low tail to a constant instead of dropping it.
+        # A level is drawn where the surface CROSSES it, so a sea clamped to a
+        # value just under 0 still yields the 0 m coastline while staying flat
+        # enough inland to produce no rings; clamping it to exactly 0.0 yields
+        # nothing, because equality is not a crossing. Source nodata is excluded
+        # by value -- it is assumed to sit far below any real terrain -- or a
+        # void would become sea and get a coastline of its own.
+        let bt = ($vr | get -o below_to)
+        let calc = (if $bt != null {
+            $"where\(A < -1000, ($cfg.nodata), where\(A > ($vr.max), ($cfg.nodata), where\(A < ($vr.min), ($bt), A\)\)\)"
+        } else {
+            $"where\(\(A >= ($vr.min)\) & \(A <= ($vr.max)\), A, ($cfg.nodata)\)"
+        })
+        if $bt != null {
+            print $"    flooring heights below ($vr.min) m to ($bt), dropping above ($vr.max) m to nodata"
+        } else {
+            print $"    dropping heights outside ($vr.min)..($vr.max) m to nodata"
+        }
         (gdal_calc.py
           -A $cfg.vrt
           --outfile $tmp
-          --calc $"where\(\(A >= ($vr.min)\) & \(A <= ($vr.max)\), A, ($cfg.nodata)\)"
+          --calc $calc
           --NoDataValue $cfg.nodata
           --type Float32
           --format GTiff                       # the .tmp extension tells it nothing

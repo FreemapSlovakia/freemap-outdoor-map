@@ -1,57 +1,54 @@
 #!/usr/bin/env nu
 
 # Contours for Svalbard from the 5 m smoothed DEM that shading-sj.nu left
-# behind. Port of contours-is.nu. Two runs, one per UTM zone, because the
-# delivery is split across two CRS.
+# behind. ONE run in EPSG:3413, the CRS the ArcticDEM mosaic ships in.
 #
-# Output: <18TB>/sj/sj33_contours.gpkg (EPSG:25833)
-#         <18TB>/sj/sj35_contours.gpkg (EPSG:25835)
+# Output: <18TB>/sj/sj_contours.gpkg (EPSG:3413)
 #
-# Must come from the smoothed DEM: /mnt/osm/sj{33,35}/smooth2m is the
-# feature-preserving-smoothed window at 5 m in its own UTM zone. If either is
-# empty, run shading-sj.nu first.
+# Must come from the smoothed DEM: /mnt/osm/sj/smooth2m is the
+# feature-preserving-smoothed window downsampled to 5 m. If it is empty, run
+# shading-sj.nu first.
 #
-# INTERVAL 10 m, as everywhere except the Netherlands. Zone 33 runs to about
-# 1265 m in these tiles and Newtontoppen is 1713 m, so the range is ordinary.
+# INTERVAL 10 m, as everywhere except the Netherlands. Newtontoppen is 1713 m,
+# so the range is ordinary.
 #
-# NODATA IS -3.402823e+38, inherited from the NPI GeoTIFFs and carried through
+# NODATA IS -9999, inherited from the ArcticDEM tiles and carried through
 # smooth2m untouched — shading.nu deliberately does not relabel it, so this has
-# to match what the tiles declare. Note it is NOT Iceland's -3.4028235e+38.
+# to match what the tiles declare.
 #
-# THE SEA IS A SURFACE HERE, NOT A HOLE, AND THAT IS THE ONE REAL HAZARD.
-# NPI encode open water as elevation exactly 0.0 rather than nodata, so unlike
-# Iceland there is a real 0 m plane covering every fjord and the open ocean.
-# Smoothing dithers it: the consolidated zone-33 DEM runs to -1.76 m. That is
-# nowhere near the -10 m level, so no sub-zero contours should appear at all —
-# but the 0 m level sits inside the dither, so count what comes out before
-# trusting it. A perfectly flat 0.0 region has no crossing and yields nothing;
-# the coastal band, where smoothing pulled land down across the boundary, is
-# where spurious rings would be.
+# THE SEA IS FLATTENED, NOT MASKED, AND THAT IS WHY below_to IS SET. ArcticDEM
+# gives the open ocean a dithered near-zero SURFACE, not nodata: ±0.02 m in the
+# raw mosaic, and smoothing widens it to about -3.5 m in places. A 0 m level
+# cuts that dither continuously and would ring the entire ocean.
 #
-# MEASURED, AND THE SEA COSTS NOTHING. Zone 33: 175803 features, 0 below zero,
-# max 1710 m against Newtontoppen's 1713 m. Zone 35: 40529 features, 0 below
-# zero, max 800 m. The dither never reaches -10, so unlike Iceland there is
-# NOTHING TO DELETE after the load.
+# CLAMPING IT TO EXACTLY 0.0 DRAWS NOTHING. A level is emitted where the
+# surface CROSSES it, and equality is not a crossing — measured on a 12 km
+# coastal window, a sea set to 0.0 yields the same output as masking it: the
+# lowest level is 10 m. Set just below zero it yields the coastline (140
+# features, 70.7 km in that window) and the flat ocean still yields nothing.
 #
-# THE 0 m LEVEL IS COASTLINE, NOT NOISE, AND IS KEPT. Zone 33 draws 5135
-# features there totalling 12002 km, about 5x the published 3587 km for the
-# archipelago -- which is the coastline paradox at 5 m, not sea dither: the
-# longest single feature runs 642.7 km, 136 exceed 10 km, and everything under
-# 200 m is 1.13% of total length (skerries, mostly real).
+# WHY THIS MATTERS: masking the sea instead costs the 0 m coastline entirely,
+# and 7.39% of Svalbard's land — about 4500 km², averaging a kilometre inland —
+# sits below the 10 m level that would then be the lowest line drawn.
+#
+# max: 2000 catches blunders above the terrain. A single high pixel makes
+# gdal_contour emit a tiny ring at EVERY level between it and the ground, so
+# the pixel has to go, not its value.
+#
+# FIVE OFFSET PASSES, SEQUENTIAL. 15.6 Gpx over ~170 levels is close to the
+# shape that OOM-killed Bayern in one pass, and each pass writes its own
+# resumable partial, so an interruption costs one pass rather than the run.
 #
 # ── HANDOFF TO POSTGIS ────────────────────────────────────────────────────────
 #
-# Both zones load into ONE table. Run splitter-rs once per zone, the second
-# WITHOUT --drop-existing or it discards the first:
+# One zone now, so ONE splitter-rs run:
 #
 #      DATABASE_URL="postgresql://martin@%2Fvar%2Frun%2Fpostgresql/martin" \
 #        /home/martin/fm/splitter/target/release/splitter-rs \
-#          --source-gpkg <18TB>/sj/sj33_contours.gpkg \
-#          --source-table cont_sj33_dtm --dest-table contours_sj \
-#          --source-epsg 25833 --split-max-points 1000 \
+#          --source-gpkg <18TB>/sj/sj_contours.gpkg \
+#          --source-table cont_sj_dtm --dest-table contours_sj \
+#          --source-epsg 3413 --split-max-points 1000 \
 #          --simplify-tolerance 2 --commit-interval 1000 --drop-existing
-#
-#      # then zone 35, --source-epsg 25835, NO --drop-existing
 #
 # NOTE THE COLUMN RENAME: the GPKG carries `height`, splitter-rs lands it as
 # `height_m`. A DELETE written against `height` fails with "column does not
@@ -75,17 +72,17 @@
 #
 #      sudo -u freemap env PGOPTIONS='-c default_tablespace=contours_ts' \
 #        pg_restore --dbname=freemap --no-owner --no-privileges \
-#        --no-tablespaces --single-transaction /tmp/contours_sj33.dump
+#        --no-tablespaces --single-transaction /tmp/contours_sj.dump
 #
 #   3. ONE TABLE PER HILLSHADING CODE, AND TWO SEPARATE ENV LISTS. The renderer
-#      looks for contours_<code>, so the zones load into contours_sj33 and
-#      contours_sj35, not one merged table. Adding the code to
-#      MAPRENDER_HILLSHADING_HIERARCHY turns on SHADING ONLY --
+#      looks for contours_<code>, so this loads into contours_sj. Adding the
+#      code to MAPRENDER_HILLSHADING_HIERARCHY turns on SHADING ONLY --
 #      MAPRENDER_CONTOUR_COUNTRIES is a separate list and must get the code too,
 #      before the `_` fallback that ends it. Miss it and X-Attribution shows
-#      `ssj33` with no `csj33`, with nothing logged.
+#      `ssj` with no `csj`, with nothing logged.
 #
-# Resumable: the VRT, consolidated raster and GPKG are each skipped if present.
+# Resumable: the VRT, consolidated raster and each offset partial are skipped
+# if present.
 #
 # If the source tiles change under a re-run, delete the VRT and the
 # consolidated raster too — both are skipped on existence.
@@ -96,38 +93,33 @@
 use lib/gdal.nu
 use lib/contours.nu
 
-const ZONES = [
-    {zone: "33", epsg: "EPSG:25833"}
-    {zone: "35", epsg: "EPSG:25835"}
-]
+const EPSG = "EPSG:3413"
+
+gdal require-proj $EPSG "contours-sj.nu"
 
 let DRIVE = (gdal find-drive)
 print $"==> drive: ($DRIVE)"
 
-for z in $ZONES {
-    gdal require-proj $z.epsg "contours-sj.nu"
+let data_dir = "/mnt/osm/sj"
+let src_dir  = $"($data_dir)/smooth2m"
+if (glob $"($src_dir)/*.tif" | is-empty) {
+    error make {msg: $"($src_dir) is empty — run shading-sj.nu first"}
+}
 
-    let data_dir = $"/mnt/osm/sj($z.zone)"
-    let src_dir  = $"($data_dir)/smooth2m"
-    if (glob $"($src_dir)/*.tif" | is-empty) {
-        error make {msg: $"($src_dir) is empty — run shading-sj.nu first"}
-    }
-
-    print $"==> zone ($z.zone) \(($z.epsg)\)"
-    contours run {
-        code:         $"sj($z.zone)"
-        data_dir:     $data_dir
-        src_dir:      $src_dir
-        vrt:          $"($data_dir)/sj($z.zone)_dem_5m.vrt"
-        dem_tif:      $"($DRIVE)/sj/sj($z.zone)_dem_5m.tif"
-        gpkg:         $"($DRIVE)/sj/sj($z.zone)_contours.gpkg"
-        table:        $"cont_sj($z.zone)_dtm"      # layer name inside the GPKG
-        height_col:   "height"
-        nodata:       "-3.402823e+38"
-        epsg:         $z.epsg
-        interval:     10
-        off_interval: 10                           # one pass
-        parallel_off: 1
-        cachemax_mb:  4096
-    }
+contours run {
+    code:         "sj"
+    data_dir:     $data_dir
+    src_dir:      $src_dir
+    vrt:          $"($data_dir)/sj_dem_5m.vrt"
+    dem_tif:      $"($DRIVE)/sj/sj_dem_5m.tif"
+    gpkg:         $"($DRIVE)/sj/sj_contours.gpkg"
+    table:        "cont_sj_dtm"                # layer name inside the GPKG
+    height_col:   "height"
+    nodata:       "-9999"
+    valid_range:  {min: 0.05, max: 2000, below_to: -0.01}   # flattens the sea — see header
+    epsg:         $EPSG
+    interval:     10
+    off_interval: 50                           # five passes
+    parallel_off: 1
+    cachemax_mb:  8192
 }
