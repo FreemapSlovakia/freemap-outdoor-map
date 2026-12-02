@@ -858,9 +858,6 @@ static SPORTS_SQL: LazyLock<String> = LazyLock::new(|| {
             WHERE
                 geometry && ST_Expand(ST_MakeEnvelope($1, $2, $3, $4, 3857), $5) AND
                 osm_id NOT IN (SELECT osm_id FROM osm_pois WHERE type IN ('leisure_miniature_golf', 'leisure_horse_riding')) AND
-                -- a closed raceway is still a line, imported as an area only because it is closed
-                -- TODO remove after re-import: mapping.yaml now keeps highways out of osm_sports
-                NOT EXISTS (SELECT 1 FROM osm_roads AS r WHERE r.osm_id = s.osm_id AND r.type = 'raceway') AND
                 -- the leisure icon already marks these
                 NOT (
                     type IN ('10pin', '9pin', 'fitness', 'calisthenics', 'disc_golf', 'golf', 'scuba_diving') AND
@@ -1023,8 +1020,7 @@ fn activity_keys(layers: &Layers) -> Vec<&'static str> {
     if layers.draws(RenderLayer::RoutesHiking) || layers.draws(RenderLayer::RoutesHikingKst) {
         // `foot` is rare on a guidepost — it does not reach taginfo's 60 most
         // common companions to `information=guidepost` — but it is free to ask
-        // for. Both it and `mtb` need their mapping entries; until the POI table
-        // is reimported the lookup is simply NULL, not an error.
+        // for.
         keys.extend(["hiking", "foot"]);
     }
 
