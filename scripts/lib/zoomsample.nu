@@ -55,7 +55,7 @@
 #   crop_off   offset of the PNG crop inside the window, metres
 #   crop_m     PNG crop edge, metres
 #   png_px     PNG crop output size, pixels
-#   smooth     {filter, norm_diff, num_iter, max_diff}
+#   smooth     {filter, norm_diff, num_iter, max_diff}, or null to skip smoothing
 #   fill_md    gdal_fillnodata -md for the sample only; 0 to skip
 #   area_km2   land area, to extrapolate disk cost
 #   lat_min/lat_max   latitude span, to convert Mercator px to ground metres
@@ -204,10 +204,16 @@ def render-site [site: record, cfg: record, d: string, vrt: string]: nothing -> 
         print $"    !! ($site.name) is ($terrain.void_pct)% void — is this site inside the coverage?"
     }
 
+    # `smooth: null` skips the step, matching lib/shading.nu — a sample must go
+    # through the same stages as the build it is judging, or it is not evidence.
     let smooth = $"($sd)/smooth.tif"
-    (feature-preserving-smoothing --dem $win -o $smooth
-      --filter $cfg.smooth.filter --norm_diff $cfg.smooth.norm_diff
-      --num_iter $cfg.smooth.num_iter --max_diff $cfg.smooth.max_diff)
+    if $cfg.smooth == null {
+        cp $win $smooth
+    } else {
+        (feature-preserving-smoothing --dem $win -o $smooth
+          --filter $cfg.smooth.filter --norm_diff $cfg.smooth.norm_diff
+          --num_iter $cfg.smooth.num_iter --max_diff $cfg.smooth.max_diff)
+    }
 
     let dem = if $cfg.fill_md > 0 {
         let filled = $"($sd)/dem.tif"

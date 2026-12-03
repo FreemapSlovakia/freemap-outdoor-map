@@ -30,7 +30,7 @@
 #   dem_tr     pixel size of the DEM handed to the contour pipeline, metres.
 #              2 m for the 1 m and 0.5 m sources; a 5 m source has nothing to
 #              gain from upsampling, so Italy keeps 5
-#   smooth     {filter, norm_diff, num_iter, max_diff}
+#   smooth     {filter, norm_diff, num_iter, max_diff}, or null to skip smoothing
 #   prefilter  null, or a {|src, dst| ...} closure run on the window BEFORE
 #              smoothing. Exists for Italy: parts of its 5 m HRDTM are 10 m data
 #              pixel-doubled into the grid, and feature-preserving smoothing
@@ -176,9 +176,16 @@ def render-window [w: record, cfg: record, tr: string]: nothing -> nothing {
 
     # 2. Smooth. A zero-variance window panics the smoother and has nothing to
     #    smooth anyway — pass it through.
+    #
+    #    `smooth: null` skips the step entirely. That is for a source that is
+    #    already an aggregate rather than a survey — GEM-15 is 1 m predictions
+    #    averaged to 15 m, so there is no acquisition noise to remove and the
+    #    smoother only adds error.
     let mm = (band-minmax $win)
     let smooth = $"($d)/smooth.tif"
-    if $mm.min == $mm.max {
+    if $cfg.smooth == null {
+        cp $win $smooth
+    } else if $mm.min == $mm.max {
         cp $win $smooth
     } else {
         # Optional repair pass. It has to run BEFORE the smoother, which
@@ -355,10 +362,24 @@ def merge-tiles [cfg: record]: nothing -> nothing {
 
     sed -i 's|<ColorInterp>Alpha</ColorInterp>|<ColorInterp>Undefined</ColorInterp>|g' shading.vrt
 
-    # JXL is lossy at distance 3.0 and needs a GDAL linked against a libtiff
-    # with libjxl. PREDICTOR is deliberately absent — JXL does not use it.
+    # JXL needs a GDAL linked against a libtiff with libjxl. PREDICTOR is
+    # deliberately absent — JXL does not use it.
+    #
+    # Distance follows the ZOOM. The error is per output pixel, so what the eye
+    # catches scales with pixel size and not with the source: at 3.0, 44% of
+    # composited pixels move by more than one level, which reads as banding on a
+    # z13 pixel (19.1 m) and is invisible on a z16 one (1.19 m). 1.0 is where
+    # the error stops following the ridgeline; below that it is unstructured
+    # noise that averages away. Coarse zooms are also where the fix is cheap: a
+    # z13 country is under a gigabyte either way, where Poland is 60 GB at 3.0.
+    #
+    # Mosaics built before this default are at 3.0; changing it does not
+    # re-encode them.
+    let jxl = ($cfg | get -o jxl_distance | default (
+        if $cfg.zoom >= 15 { 3.0 } else if $cfg.zoom == 14 { 1.5 } else { 1.0 }
+    ))
     (gdal_translate --config GDAL_TIFF_INTERNAL_MASK YES --config GDAL_TIFF_INTERNAL_MASK_TO_8BIT YES
-      -of GTiff -co COMPRESS=JXL -co JXL_LOSSLESS=NO -co JXL_DISTANCE=3.0
+      -of GTiff -co COMPRESS=JXL -co JXL_LOSSLESS=NO -co $"JXL_DISTANCE=($jxl)"
       -co TILED=YES -co BLOCKXSIZE=256 -co BLOCKYSIZE=256 -co BIGTIFF=YES -co NUM_THREADS=ALL_CPUS
       -co SPARSE_OK=TRUE
       shading.vrt $"($cfg.out_tif).tmp")
@@ -369,7 +390,7 @@ def merge-tiles [cfg: record]: nothing -> nothing {
     print "==> Building overviews"
     (gdaladdo --config GDAL_TIFF_INTERNAL_MASK YES --config GDAL_CACHEMAX 4096
       --config GDAL_NUM_THREADS ALL_CPUS --config COMPRESS_OVERVIEW JXL
-      --config JXL_LOSSLESS_OVERVIEW NO --config JXL_DISTANCE_OVERVIEW 3.0
+      --config JXL_LOSSLESS_OVERVIEW NO --config JXL_DISTANCE_OVERVIEW ($jxl | into string)
       -r average $cfg.out_tif)
 }
 

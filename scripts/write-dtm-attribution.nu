@@ -288,6 +288,19 @@ def sources [] {
       ]
     }
     {
+      key: "hu"
+      sources: [
+        {
+          title: "GEM-15: Google's Global Elevation Models at 15 m (CC BY 4.0) — modified"
+          url: "https://developers.google.com/earth-engine/datasets/catalog/projects_climate-and-sustainability_assets_gem-15_v1"
+        }
+        {
+          title: "Copernicus DEM GLO-30 (© DLR e.V. 2010-2014, © Airbus Defence and Space GmbH) — void fill only"
+          url: "https://doi.org/10.5270/ESA-c5d3d65"
+        }
+      ]
+    }
+    {
       key: "it"
       sources: [
         {
