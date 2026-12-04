@@ -95,6 +95,8 @@ def main():
                    help="skip a patch whose padded window is emptier than this")
     p.add_argument("--min-area", type=int, default=50,
                    help="patches smaller than this are left for gdal_fillnodata")
+    p.add_argument("--max-box", type=int, default=8_000_000,
+                   help="skip a patch whose padded bounding box exceeds this many px")
     p.add_argument("--threads", type=int, default=12,
                    help="patch workers; the work is VRT-read bound")
     a = p.parse_args()
@@ -114,7 +116,12 @@ def main():
     nodata = tband.GetNoDataValue()
 
     # Void mask for the whole grid, one row-block at a time (bool, ~1 bit/px).
-    print(f"scanning {W}x{H} for voids", flush=True)
+    # Only where the donor has a value, which is what makes a void fillable.
+    # Both rasters carry the same country cutline, so that also drops the
+    # exterior — one component spanning the grid, 96% of Bosnia's void area and
+    # 6 GB of float64 to read, for ground that has to stay nodata.
+    print(f"scanning {W}x{H} for fillable voids", flush=True)
+    dnodata = dband.GetNoDataValue()
     void = np.zeros((H, W), dtype=bool)
     step = 2048
     for y in range(0, H, step):
@@ -123,10 +130,14 @@ def main():
         m = ~np.isfinite(arr)
         if nodata is not None and np.isfinite(nodata):
             m |= arr == nodata
-        void[y:y + h] = m
+        don = dband.ReadAsArray(0, y, W, h)
+        d = np.isfinite(don)
+        if dnodata is not None and np.isfinite(dnodata):
+            d &= don != dnodata
+        void[y:y + h] = m & d
 
     n_void = int(void.sum())
-    print(f"void pixels: {n_void} ({100 * n_void / (W * H):.3f}%)", flush=True)
+    print(f"fillable void pixels: {n_void} ({100 * n_void / (W * H):.3f}%)", flush=True)
     if n_void == 0:
         print("nothing to fill")
         return
@@ -143,10 +154,28 @@ def main():
     # gdal_fillnodata pass: interpolating a handful of pixels inward from their
     # own rim is exactly the case that pass handles well, and solving all 120k
     # of them here costs hours for a few percent of the void area.
-    todo = [(i, sl) for i, sl in enumerate(objs, start=1)
-            if sl is not None and sizes[i] >= a.min_area]
+    # A patch is solved dense over its padded box, so sprawl costs far more
+    # than the void it holds: one Bulgarian component spreads 1.9 Mpx of void
+    # across 182 Mpx of box, 2.7 GB of float64 per thread. Water and thin
+    # sprawl are gdal_fillnodata's own case, so they go over with the speckle.
+    def padded_box(sl):
+        y0 = max(0, sl[0].start - PAD)
+        y1 = min(H, sl[0].stop + PAD)
+        x0 = max(0, sl[1].start - PAD)
+        x1 = min(W, sl[1].stop + PAD)
+        return (y1 - y0) * (x1 - x0)
+
+    todo, sprawling = [], 0
+    for i, sl in enumerate(objs, start=1):
+        if sl is None or sizes[i] < a.min_area:
+            continue
+        if padded_box(sl) > a.max_box:
+            sprawling += 1
+            continue
+        todo.append((i, sl))
     left = n - len(todo)
-    print(f"solving {len(todo)}, leaving {left} to gdal_fillnodata", flush=True)
+    print(f"solving {len(todo)}, leaving {left} to gdal_fillnodata "
+          f"({sprawling} too sprawling to solve densely)", flush=True)
 
     # Reads from the two VRTs dominate — each one fans out over 36 tiles — so
     # the work is I/O bound and threads earn their keep. Each thread opens its
@@ -166,11 +195,15 @@ def main():
         y1 = min(H, sl[0].stop + PAD)
         x0 = max(0, sl[1].start - PAD)
         x1 = min(W, sl[1].stop + PAD)
+        # void is already in memory, so rejecting on it first saves the two
+        # float64 reads below for a window that would be thrown away anyway.
+        vmask = ~void[y0:y1, x0:x1]
+        if vmask.mean() < a.min_valid_frac:
+            return None
         tb, db = handles()
         tgt = tb.ReadAsArray(x0, y0, x1 - x0, y1 - y0).astype(np.float64)
         don = db.ReadAsArray(x0, y0, x1 - x0, y1 - y0).astype(np.float64)
-        vmask = ~void[y0:y1, x0:x1]
-        if vmask.mean() < a.min_valid_frac or not np.isfinite(don).all():
+        if not np.isfinite(don).all():
             return None
         filled = solve_patch(tgt, don, vmask)
         if filled is None:
