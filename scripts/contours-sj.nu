@@ -74,12 +74,9 @@
 #        pg_restore --dbname=freemap --no-owner --no-privileges \
 #        --no-tablespaces --single-transaction /tmp/contours_sj.dump
 #
-#   3. ONE TABLE PER HILLSHADING CODE, AND TWO SEPARATE ENV LISTS. The renderer
-#      looks for contours_<code>, so this loads into contours_sj. Adding the
-#      code to MAPRENDER_HILLSHADING_HIERARCHY turns on SHADING ONLY --
-#      MAPRENDER_CONTOUR_COUNTRIES is a separate list and must get the code too,
-#      before the `_` fallback that ends it. Miss it and X-Attribution shows
-#      `ssj` with no `csj`, with nothing logged.
+#   3. ONE TABLE PER HILLSHADING CODE. The renderer looks for contours_<code>,
+#      so this loads into contours_sj, and adding the code to
+#      MAPRENDER_HILLSHADING_HIERARCHY turns on its shading and contours together.
 #
 # Resumable: the VRT, consolidated raster and each offset partial are skipped
 # if present.

@@ -57,7 +57,6 @@ impl RenderWorkerPool {
                 Arc::new(load_hillshading_datasets(
                     hillshading_base_path,
                     hierarchy,
-                    config.feature_line_mask_countries.as_ref(),
                     config.hillshading_max_open_per_country,
                 ))
             });
@@ -110,7 +109,6 @@ impl RenderWorkerPool {
                             &request,
                             Shading {
                                 hierarchy: config.hillshading_hierarchy.as_ref(),
-                                contour_countries: config.contour_countries.as_ref(),
                                 feature_line_mask_countries: config
                                     .feature_line_mask_countries
                                     .as_ref(),

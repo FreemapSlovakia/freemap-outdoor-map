@@ -41,8 +41,6 @@
 # password; splitter-rs reads neither $PGPASSWORD nor ~/.pgpass. Pass
 # --simplify-tolerance explicitly; the default of 1.0 loads a much denser table.
 #
-# Then add `hu` to MAPRENDER_CONTOUR_COUNTRIES in .env.
-#
 # Resumable: the VRT, consolidated raster and GPKG are each skipped if present.
 # If the source tiles change under a re-run, delete the VRT and the consolidated
 # raster too — both are skipped on existence.

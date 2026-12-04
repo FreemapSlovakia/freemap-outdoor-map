@@ -11,8 +11,8 @@ pub use layers::{
 };
 pub use legend::{LegendMode, legend_metadata, legend_render_request};
 pub use render_config::{
-    ContourCountries, FeatureLineMaskCountries, HillshadingHierarchy, PlaceTypeOverride,
-    PlaceTypeOverrides, RenderConfig,
+    FeatureLineMaskCountries, HillshadingHierarchy, PlaceTypeOverride, PlaceTypeOverrides,
+    RenderConfig,
 };
 pub use render_request::{
     AttributionDecoration, CustomLayer, CustomLayerOrder, Decorations, Glow, LabelStyle, Layers,

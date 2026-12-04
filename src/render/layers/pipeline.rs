@@ -3,8 +3,8 @@ use crate::render::draw::graded_dots;
 use crate::render::projectable::TileProjectable;
 use crate::render::render_request::CustomLayer;
 use crate::render::{
-    ContourCountries, CustomLayerOrder, FeatureLineMaskCountries, HillshadingHierarchy, Layers,
-    PlaceTypeOverrides, RenderLayer, colors,
+    CustomLayerOrder, FeatureLineMaskCountries, HillshadingHierarchy, Layers, PlaceTypeOverrides,
+    RenderLayer, colors,
 };
 use crate::render::{
     Feature, ImageFormat,
@@ -502,7 +502,6 @@ fn isolated(context: &Context, render_fn: impl FnOnce() -> LayerRenderResult) ->
 /// Optional hillshading / contour inputs threaded through the render pipeline.
 pub struct Shading<'a> {
     pub hierarchy: Option<&'a HillshadingHierarchy>,
-    pub contour_countries: Option<&'a ContourCountries>,
     pub feature_line_mask_countries: Option<&'a FeatureLineMaskCountries>,
     pub datasets: Option<&'a HillshadingDatasets>,
 }
@@ -545,9 +544,7 @@ pub fn render(
         .feature_line_mask_countries
         .map_or(&[] as &[String], FeatureLineMaskCountries::countries);
 
-    let do_contours = to_render.draws(RenderLayer::Contours)
-        && shading.hierarchy.is_some()
-        && shading.contour_countries.is_some();
+    let do_contours = to_render.draws(RenderLayer::Contours) && shading.hierarchy.is_some();
 
     let legend = request.legend.clone();
 
@@ -872,17 +869,20 @@ pub fn render(
             });
         }
 
-        if do_contours
-            && zoom >= 12
-            && let Some(contour_countries) = shading.contour_countries
-        {
-            for entry in contour_countries.entries() {
+        // do_shading || do_contours implies hillshading_hierarchy.is_some() (caller gating).
+        let hierarchy = shading
+            .hierarchy
+            .cloned()
+            .expect("do_shading || do_contours implies hierarchy");
+
+        if do_contours && zoom >= 12 {
+            for entry in hierarchy.entries() {
                 let acc = results.clone();
 
                 let country = entry.country;
 
                 prefetcher.add(
-                    entry.layer_name,
+                    entry.contour_layer,
                     Some("contours"),
                     move |ctx, conn| {
                         async move { layers::contours::query(&ctx, &conn, Some(country)).await }
@@ -897,37 +897,20 @@ pub fn render(
                 );
             }
 
-            if contour_countries.has_fallback() {
-                let acc = results.clone();
+            let acc = results.clone();
 
-                prefetcher.add(
-                    "contours_fallback",
-                    Some("contours"),
-                    |ctx, conn| {
-                        async move { layers::contours::query(&ctx, &conn, None).await }.boxed()
-                    },
-                    move |features, _params| {
-                        acc.lock()
-                            .expect("mutex not poisoned")
-                            .insert(None, features);
-                        Ok(())
-                    },
-                );
-            }
+            prefetcher.add(
+                "contours_fallback",
+                Some("contours"),
+                |ctx, conn| async move { layers::contours::query(&ctx, &conn, None).await }.boxed(),
+                move |features, _params| {
+                    acc.lock()
+                        .expect("mutex not poisoned")
+                        .insert(None, features);
+                    Ok(())
+                },
+            );
         }
-
-        // do_shading || do_contours implies hillshading_hierarchy.is_some() (caller gating).
-        let hierarchy = shading
-            .hierarchy
-            .cloned()
-            .expect("do_shading || do_contours implies hierarchy");
-
-        // Only pass contour-countries when the caller actually requested contours.
-        let contour_countries_for_render = if do_contours {
-            shading.contour_countries.cloned()
-        } else {
-            None
-        };
 
         let ctx_for_closure = ctx.clone();
         let attribution = attribution.clone();
@@ -945,34 +928,13 @@ pub fn render(
 
             let ctx = &ctx_for_closure;
 
-            let mut results = Arc::try_unwrap(results)
+            // Only contour rows go in here, so it is handed over as is.
+            let contour_rows = Arc::try_unwrap(results)
                 .expect("all accumulator render_fns already dropped")
                 .into_inner()
                 .expect("mutex not poisoned");
 
             let cutouts = cutouts.take();
-
-            let contour_rows: HashMap<Option<&'static str>, Vec<Feature>> =
-                contour_countries_for_render
-                    .as_ref()
-                    .map_or_else(HashMap::new, |cc| {
-                        let mut rows: HashMap<Option<&'static str>, Vec<Feature>> = cc
-                            .entries()
-                            .iter()
-                            .map(|e| {
-                                (
-                                    Some(e.country),
-                                    results.remove(&Some(e.country)).unwrap_or_default(),
-                                )
-                            })
-                            .collect();
-
-                        if cc.has_fallback() {
-                            rows.insert(None, results.remove(&None).unwrap_or_default());
-                        }
-
-                        rows
-                    });
 
             let mut attribution = attribution.borrow_mut();
 
@@ -985,8 +947,8 @@ pub fn render(
                     layers::shading_and_contours::ShadingParams {
                         datasets: hsd,
                         hierarchy: &hierarchy,
-                        contour_countries: contour_countries_for_render.as_ref(),
                         do_shading,
+                        do_contours,
                         dry_land,
                         attribution: &mut attribution,
                     },

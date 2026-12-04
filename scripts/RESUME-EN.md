@@ -130,7 +130,7 @@ clamp to the grid extent or densify over the data footprint instead.
 
 1. `contours_en` is loaded and live in PostGIS (2,033,201 rows, 2,480 MB).
 2. Place the raster: mount the 14TB, then `shading.tif` -> `<MAPRENDER_HILLSHADING_BASE_PATH>/en/final.tif`.
-3. Add `en` to `MAPRENDER_HILLSHADING_HIERARCHY` and `MAPRENDER_CONTOUR_COUNTRIES` in `.env`.
+3. Add `en` to `MAPRENDER_HILLSHADING_HIERARCHY` in `.env`.
 
 Until 3, the renderer does not read `contours_en`, so nothing on the live map changes.
 

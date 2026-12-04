@@ -1,6 +1,4 @@
-use crate::render::{
-    FeatureLineMaskCountries, HillshadingHierarchy, layers::hillshading_footprint::Footprint,
-};
+use crate::render::{HillshadingHierarchy, layers::hillshading_footprint::Footprint};
 use gdal::Dataset;
 use geo::Rect;
 use std::{
@@ -336,13 +334,11 @@ impl Drop for DatasetGuard<'_> {
 }
 
 /// Create a lazily-loading dataset pool restricted to the hillshadings referenced by
-/// `hierarchy` (plus the `_` global fallback) and by `feature_line_mask_countries`, whose
-/// masks may come from countries that are not shaded themselves. Names outside this set
-/// are never opened from disk.
+/// `hierarchy` plus the `_` global fallback. Names outside this set are never opened
+/// from disk.
 pub fn load_hillshading_datasets(
     base: impl AsRef<Path>,
     hierarchy: &HillshadingHierarchy,
-    feature_line_mask_countries: Option<&FeatureLineMaskCountries>,
     max_open: usize,
 ) -> HillshadingDatasets {
     let mut allowed: HashSet<String> = hierarchy
@@ -353,10 +349,6 @@ pub fn load_hillshading_datasets(
 
     // Global fallback dataset used where no country mask covers the tile.
     allowed.insert("_".to_string());
-
-    if let Some(feature_line_mask_countries) = feature_line_mask_countries {
-        allowed.extend(feature_line_mask_countries.countries().iter().cloned());
-    }
 
     HillshadingDatasets::new(base, allowed, max_open)
 }

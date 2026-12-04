@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 ///
 /// Codes are namespaced — `osm`, `shading:<key>`, `contours:<key>` — because a
 /// region's shading and its contours can come from different sources under
-/// different licences. `<key>` is a hillshading-hierarchy / contour-countries code
+/// different licences. `<key>` is a hillshading-hierarchy code
 /// (`sk`, `de_by`, …), or `_` for a global fallback source. Titles and URLs are
 /// not here; a client resolves the codes through `GET /licenses`.
 ///
@@ -22,8 +22,8 @@ pub const ATTRIBUTION_HEADER: &str = "X-Attribution";
 /// Code for the OpenStreetMap vector data every map render draws from.
 pub const OSM: &str = "osm";
 
-/// Key standing for a global fallback dataset, matching the `_` of
-/// `--contour-countries` and the `_` hillshading dataset directory.
+/// Key standing for the global fallback datasets: the `_` hillshading dataset
+/// directory and table `contours_fallback`.
 pub const FALLBACK_KEY: &str = "_";
 
 const SHADING: &str = "shading:";
@@ -58,8 +58,8 @@ impl Attribution {
     ///
     /// The keys go in verbatim, which is what makes the form stable: they are the
     /// configuration's own identifiers, with no second numbering to keep in sync.
-    /// They cannot contain the separator — `--hillshading-hierarchy` and
-    /// `--contour-countries` split on `,` themselves.
+    /// They cannot contain the separator — `--hillshading-hierarchy` splits on `,`
+    /// itself.
     pub fn encode(&self) -> String {
         self.0
             .iter()

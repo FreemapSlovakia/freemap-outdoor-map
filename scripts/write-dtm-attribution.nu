@@ -33,6 +33,15 @@
 # are for a derived raster, so dl-de and CC BY want the modification marked — the rows
 # below carry "(Daten geändert)" and "— modified" where the API's do not.
 
+# Shading detailed enough to show cliffs and embankments on its own, written as
+# `"feature_lines": true`: the renderer masks those lines wherever it covers the tile.
+def feature_line_keys [] {
+  [
+    at be_vlg be_wal cz de_bb de_bw de_by de_hb de_he de_hh de_mv de_ni de_nw de_rp
+    de_sh de_sl de_sn de_st de_th dk en es hr lu nl no pl se si sk wls
+  ]
+}
+
 def sources [] {
   [
     {
@@ -563,9 +572,15 @@ def main [
 
     let out = ($dir | path join "attribution.json")
 
-    {
+    let attribution = {
       covers: ["shading", "contours"]
       sources: $entry.sources
+    }
+
+    if $entry.key in (feature_line_keys) {
+      $attribution | insert feature_lines true
+    } else {
+      $attribution
     } | to json --indent 2 | save --force $out
 
     print $"wrote ($out)"

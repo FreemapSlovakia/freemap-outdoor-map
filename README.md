@@ -439,7 +439,7 @@ needs `rsync -X` to keep them. A tile without the attribute is served with its c
 unknown.
 
 The API names a dataset by a namespaced code — `osm`, `shading:<key>`, `contours:<key>`,
-where `<key>` is a `--hillshading-hierarchy` / `--contour-countries` country or `_` for a global
+where `<key>` is a `--hillshading-hierarchy` country or `_` for a global
 fallback source. Codes are namespaced because a region's shading and its contours can come
 from different sources under different licences.
 
@@ -447,8 +447,8 @@ The stored payload is the same list with the namespace shortened to one characte
 stays small on every cached tile: 9 bytes for a tile inside Slovakia, 31 for the nine
 sources of a tile on a triple border. The keys go in verbatim — they are the configuration's
 own identifiers, so there is no second numbering that could drift from the tiles already on
-disk, and they cannot contain the separator because `--hillshading-hierarchy` and
-`--contour-countries` split on `,` themselves.
+disk, and they cannot contain the separator because `--hillshading-hierarchy` splits on
+`,` itself.
 
 Codes are sorted by their long form, so the namespaces group and a given set of sources
 always encodes to the same bytes:

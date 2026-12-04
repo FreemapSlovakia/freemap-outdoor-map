@@ -433,7 +433,6 @@ fn compose(
                 &sample_request,
                 layers::Shading {
                     hierarchy: None,
-                    contour_countries: None,
                     feature_line_mask_countries: None,
                     datasets: None,
                 },

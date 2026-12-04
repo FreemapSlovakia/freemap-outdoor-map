@@ -7,8 +7,8 @@ use crate::app::{
     tile_variants::TileVariant,
 };
 use crate::render::{
-    ContourCountries, FALLBACK_KEY, RenderConfig, RenderWorkerPool, set_fonts_path,
-    set_mapping_path,
+    FALLBACK_KEY, FeatureLineMaskCountries, HillshadingHierarchy, RenderConfig, RenderWorkerPool,
+    set_fonts_path, set_mapping_path,
 };
 use deadpool_postgres::Config;
 use dotenvy::dotenv;
@@ -48,35 +48,18 @@ pub fn start() {
 
     let licenses = {
         // Only what can actually be credited: the hierarchy's own datasets plus the
-        // global fallback. A feature-line-mask country's dataset paints no shading.
-        let mut shading_keys: Vec<&str> = cli
+        // global fallback, for shading and contours alike.
+        let keys: Vec<&str> = cli
             .hillshading_hierarchy
             .iter()
             .flat_map(|hierarchy| hierarchy.entries().iter().map(|entry| entry.country))
+            .chain(cli.hillshading_hierarchy.is_some().then_some(FALLBACK_KEY))
             .collect();
-
-        let mut contour_keys: Vec<&str> = cli
-            .contour_countries
-            .iter()
-            .flat_map(|countries| countries.entries().iter().map(|entry| entry.country))
-            .collect();
-
-        if cli.hillshading_hierarchy.is_some() {
-            shading_keys.push(FALLBACK_KEY);
-        }
-
-        if cli
-            .contour_countries
-            .as_ref()
-            .is_some_and(ContourCountries::has_fallback)
-        {
-            contour_keys.push(FALLBACK_KEY);
-        }
 
         let (licenses, warnings) = LicenseCatalog::build(
             cli.hillshading_base_path.as_deref(),
-            &shading_keys,
-            &contour_keys,
+            &keys,
+            &keys,
             cli.licenses.as_deref(),
         );
 
@@ -122,6 +105,12 @@ pub fn start() {
             );
         }
 
+        // Fail here rather than on every z12+ tile. A missing index fails too: it would
+        // not error, only full-scan the table on every contour query.
+        if let Some(hierarchy) = cli.hillshading_hierarchy.as_ref() {
+            check_contour_tables(&rt, &pool, hierarchy);
+        }
+
         // Fail here rather than on every z8+ tile: without the table the place query errors.
         if cli.place_type_overrides.is_some() {
             let pool = pool.clone();
@@ -138,12 +127,17 @@ pub fn start() {
             });
         }
 
+        let feature_line_mask_countries = cli
+            .hillshading_base_path
+            .as_deref()
+            .zip(cli.hillshading_hierarchy.as_ref())
+            .map(|(base, hierarchy)| feature_line_countries(base, hierarchy));
+
         let render_config = Arc::new(RenderConfig {
             svg_base_path: Arc::from(cli.svg_base_path),
             hillshading_base_path: cli.hillshading_base_path,
             hillshading_hierarchy: cli.hillshading_hierarchy,
-            contour_countries: cli.contour_countries,
-            feature_line_mask_countries: cli.feature_line_mask_countries,
+            feature_line_mask_countries,
             hillshading_max_open_per_country: cli.hillshading_max_open_per_country,
             pool_stats_interval: Duration::from_secs(cli.pool_stats_interval_secs),
             place_type_overrides: cli.place_type_overrides.map(Arc::new),
@@ -272,6 +266,83 @@ fn spawn_connection_recycler(
             });
         }
     });
+}
+
+/// Panics naming every hierarchy country, or the fallback, whose contour table is
+/// missing or lacks the `GiST` index on `wkb_geometry`.
+fn check_contour_tables(
+    rt: &tokio::runtime::Runtime,
+    pool: &deadpool_postgres::Pool,
+    hierarchy: &HillshadingHierarchy,
+) {
+    let tables: Vec<String> = hierarchy
+        .entries()
+        .iter()
+        .map(|entry| entry.contour_layer.to_owned())
+        .chain(["contours_fallback".to_owned()])
+        .collect();
+
+    let problems: Vec<String> = rt.block_on(async {
+        pool.get()
+            .await
+            .expect("db connection for contour tables check")
+            .query(
+                "SELECT t,
+                    to_regclass(t) IS NOT NULL,
+                    EXISTS (
+                        SELECT 1 FROM pg_index i
+                        JOIN pg_class c ON c.oid = i.indexrelid
+                        JOIN pg_am am ON am.oid = c.relam
+                        JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]
+                        WHERE i.indrelid = to_regclass(t) AND am.amname = 'gist'
+                            AND a.attname = 'wkb_geometry' AND i.indisvalid AND i.indpred IS NULL
+                    )
+                FROM unnest($1::text[]) AS t",
+                &[&tables],
+            )
+            .await
+            .expect("contour tables check")
+            .iter()
+            .filter_map(|row| {
+                let table: String = row.get(0);
+
+                if !row.get::<_, bool>(1) {
+                    Some(format!("{table} is missing"))
+                } else if !row.get::<_, bool>(2) {
+                    Some(format!("{table} has no GiST index on wkb_geometry"))
+                } else {
+                    None
+                }
+            })
+            .collect()
+    });
+
+    assert!(problems.is_empty(), "contours: {}", problems.join("; "));
+}
+
+/// The hierarchy countries whose `attribution.json` sets `"feature_lines": true`: their
+/// shading is detailed enough to show cliffs and embankments on its own.
+fn feature_line_countries(
+    base: &Path,
+    hierarchy: &HillshadingHierarchy,
+) -> FeatureLineMaskCountries {
+    let countries: Vec<String> = hierarchy
+        .entries()
+        .iter()
+        .filter(|entry| {
+            // A missing or unreadable file is already reported by the licence catalogue.
+            std::fs::read_to_string(base.join(entry.country).join("attribution.json"))
+                .ok()
+                .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+                .and_then(|json| json.get("feature_lines")?.as_bool())
+                .unwrap_or(false)
+        })
+        .map(|entry| entry.country.to_owned())
+        .collect();
+
+    println!("Feature lines masked by: {}", countries.join(","));
+
+    FeatureLineMaskCountries::new(countries)
 }
 
 fn build_tile_variants(

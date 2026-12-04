@@ -14,10 +14,13 @@ pub struct HillshadingEntry {
     pub country: &'static str,
     /// Every country listed before this one; their masks override this one's.
     pub better: &'static [&'static str],
+    /// Tracing identifier of the country's contour query, `contours_<country>`.
+    pub contour_layer: &'static str,
 }
 
 /// Hillshading priority: comma-separated country codes, best first. A country is
 /// overridden by every country before it, so precedence is a total order by construction.
+/// Every country also has contours, in table `contours_<country>`, ranked the same way.
 #[derive(Clone, Debug)]
 pub struct HillshadingHierarchy(Vec<HillshadingEntry>);
 
@@ -67,6 +70,7 @@ impl FromStr for HillshadingHierarchy {
                 .map(|(i, &country)| HillshadingEntry {
                     country,
                     better: &countries[..i],
+                    contour_layer: Box::leak(format!("contours_{country}").into_boxed_str()),
                 })
                 .collect(),
         ))
@@ -102,119 +106,19 @@ mod hillshading_hierarchy_tests {
     }
 }
 
-#[derive(Clone, Debug)]
-pub struct ContourEntry {
-    /// Pre-leaked country code, suitable for `&'static str` APIs (e.g. closure captures).
-    pub country: &'static str,
-    /// Pre-leaked tracing identifier `contours_<lc>`.
-    pub layer_name: &'static str,
-}
-
-/// Country contour sources. Comma-separated country codes; the token `_` enables
-/// the global fallback source. Tracing identifier is derived as `contours_<lc>` /
-/// `contours_fallback`.
-#[derive(Clone, Debug)]
-pub struct ContourCountries {
-    countries: Vec<ContourEntry>,
-    has_fallback: bool,
-}
-
-impl ContourCountries {
-    pub fn entries(&self) -> &[ContourEntry] {
-        &self.countries
-    }
-
-    pub const fn has_fallback(&self) -> bool {
-        self.has_fallback
-    }
-}
-
-impl FromStr for ContourCountries {
-    type Err = String;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        let mut countries: Vec<ContourEntry> = Vec::new();
-        let mut has_fallback = false;
-        let mut seen: HashSet<String> = HashSet::new();
-
-        for raw in value.split(',') {
-            let token = raw.trim();
-
-            if token.is_empty() {
-                return Err("contour-countries entry cannot be empty".into());
-            }
-
-            if token == "_" {
-                if has_fallback {
-                    return Err("contour-countries fallback '_' may appear at most once".into());
-                }
-
-                has_fallback = true;
-
-                continue;
-            }
-
-            if !seen.insert(token.to_string()) {
-                return Err(format!("duplicate country '{token}' in contour-countries"));
-            }
-
-            countries.push(ContourEntry {
-                country: Box::leak(token.to_string().into_boxed_str()),
-                layer_name: Box::leak(format!("contours_{token}").into_boxed_str()),
-            });
-        }
-
-        if countries.is_empty() && !has_fallback {
-            return Err("contour-countries cannot be empty".into());
-        }
-
-        Ok(Self {
-            countries,
-            has_fallback,
-        })
-    }
-}
-
 /// Countries whose hillshading is detailed enough to convey terrain feature lines
 /// (cliffs, embankments, …) on its own; those lines are masked out where the country's
-/// hillshading mask covers the tile. Comma-separated country codes.
+/// hillshading mask covers the tile.
 #[derive(Clone, Debug)]
 pub struct FeatureLineMaskCountries(Vec<String>);
 
 impl FeatureLineMaskCountries {
+    pub const fn new(countries: Vec<String>) -> Self {
+        Self(countries)
+    }
+
     pub fn countries(&self) -> &[String] {
         &self.0
-    }
-}
-
-impl FromStr for FeatureLineMaskCountries {
-    type Err = String;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        let mut countries: Vec<String> = Vec::new();
-        let mut seen: HashSet<String> = HashSet::new();
-
-        for raw in value.split(',') {
-            let token = raw.trim();
-
-            if token.is_empty() {
-                return Err("feature-line-mask-countries entry cannot be empty".into());
-            }
-
-            if !seen.insert(token.to_string()) {
-                return Err(format!(
-                    "duplicate country '{token}' in feature-line-mask-countries"
-                ));
-            }
-
-            countries.push(token.to_string());
-        }
-
-        if countries.is_empty() {
-            return Err("feature-line-mask-countries cannot be empty".into());
-        }
-
-        Ok(Self(countries))
     }
 }
 
@@ -554,7 +458,6 @@ pub struct RenderConfig {
     pub svg_base_path: Arc<Path>,
     pub hillshading_base_path: Option<PathBuf>,
     pub hillshading_hierarchy: Option<HillshadingHierarchy>,
-    pub contour_countries: Option<ContourCountries>,
     pub feature_line_mask_countries: Option<FeatureLineMaskCountries>,
     pub hillshading_max_open_per_country: usize,
     pub pool_stats_interval: std::time::Duration,

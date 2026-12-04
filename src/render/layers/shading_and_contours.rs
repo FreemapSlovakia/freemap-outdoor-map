@@ -1,5 +1,5 @@
 use crate::render::{
-    ContourCountries, Feature, HillshadingHierarchy,
+    Feature, HillshadingHierarchy,
     attribution::{Attribution, FALLBACK_KEY},
     ctx::Ctx,
     draw::{mask, path_geom::path_geometry},
@@ -11,14 +11,14 @@ use crate::render::{
 };
 use cairo::{Context, ImageSurface};
 use geo::Geometry;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 /// Hillshading / contour data sources and toggles for [`render`].
 pub struct ShadingParams<'a> {
     pub datasets: &'a HillshadingDatasets,
     pub hierarchy: &'a HillshadingHierarchy,
-    pub contour_countries: Option<&'a ContourCountries>,
     pub do_shading: bool,
+    pub do_contours: bool,
     pub dry_land: Option<&'a DryLand>,
     /// Collects the code of every dataset that ends up with a pixel on the tile.
     pub attribution: &'a mut Attribution,
@@ -68,8 +68,8 @@ fn render_uncut(
     let ShadingParams {
         datasets: hillshading_datasets,
         hierarchy,
-        contour_countries,
         do_shading,
+        do_contours,
         dry_land,
         attribution,
     } = params;
@@ -204,22 +204,10 @@ fn render_uncut(
         }
     }
 
-    if ctx.zoom >= 12
-        && let Some(contour_countries) = contour_countries
-    {
+    if ctx.zoom >= 12 && do_contours {
         context.push_group(); // all contours — composited at 0.33 opacity via OVER
 
-        // Countries that have a country-specific contour source. Countries with hillshading
-        // only (e.g. "fi") are not in this set, so Norway's contours extend into Finland
-        // unmasked rather than being cut at the Finnish border.
-        let countries_with_contour_data: HashSet<&str> = contour_countries
-            .entries()
-            .iter()
-            .map(|e| e.country)
-            .collect();
-
-        // Per-country: render contours masked to (country mask − better-priority masks that
-        // also have contour data). A hillshading-only better country does not cut contours.
+        // Per-country: render contours masked to (country mask − better-priority masks).
         for entry in hierarchy.entries() {
             let country = entry.country;
 
@@ -239,7 +227,6 @@ fn render_uncut(
             let cutting: Vec<&MaskBits> = entry
                 .better
                 .iter()
-                .filter(|better| countries_with_contour_data.contains(*better))
                 .filter_map(|better| mask_bits.get(better))
                 .collect();
 
@@ -257,10 +244,7 @@ fn render_uncut(
                 mask::paint_whole(cc, mask_surface, 1.0)?;
                 cc.set_operator(cairo::Operator::DestOut);
                 for &bc in entry.better {
-                    if countries_with_contour_data.contains(bc)
-                        && let Some((_, Some(bc_mask))) =
-                            country_masks.iter().find(|(c, _)| *c == bc)
-                    {
+                    if let Some((_, Some(bc_mask))) = country_masks.iter().find(|(c, _)| *c == bc) {
                         mask::paint_whole(cc, bc_mask, 1.0)?;
                     }
                 }
@@ -273,18 +257,8 @@ fn render_uncut(
             mask::mask_with(ctx, context, &combined)?;
         }
 
-        // Fallback: render contours outside the masks of countries that have contour data.
-        // Countries with hillshading only (e.g. "fi") are intentionally excluded — their
-        // neighbouring country's contours already cover their area (see above).
-        let contour_covered = MaskBits::union(
-            mask_bits
-                .iter()
-                .filter(|(country, _)| countries_with_contour_data.contains(*country))
-                .map(|(_, bits)| bits),
-        )
-        .is_some_and(|union| union.is_full());
-
-        if !contour_covered
+        // Fallback: render contours outside every country mask.
+        if !tile_covered
             && let Some(rows) = contour_rows.remove(&None)
             && !rows.is_empty()
         {
@@ -293,12 +267,8 @@ fn render_uncut(
             let complement = mask::compose(ctx, |cc| {
                 cc.paint()?;
                 cc.set_operator(cairo::Operator::DestOut);
-                for (country, s) in &country_masks {
-                    if countries_with_contour_data.contains(country)
-                        && let Some(mask_surface) = s
-                    {
-                        mask::paint_whole(cc, mask_surface, 1.0)?;
-                    }
+                for mask_surface in country_masks.iter().filter_map(|(_, s)| s.as_ref()) {
+                    mask::paint_whole(cc, mask_surface, 1.0)?;
                 }
                 Ok(())
             })?;

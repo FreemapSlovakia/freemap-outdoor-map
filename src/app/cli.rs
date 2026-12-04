@@ -1,11 +1,9 @@
 use crate::{
     app::tile_variants::TileVariants,
-    render::{
-        ContourCountries, FeatureLineMaskCountries, HillshadingHierarchy, PlaceTypeOverrides,
-    },
+    render::{HillshadingHierarchy, PlaceTypeOverrides},
 };
 use clap::{Parser, error::ErrorKind};
-use std::{collections::HashSet, net::Ipv4Addr, path::PathBuf};
+use std::{net::Ipv4Addr, path::PathBuf};
 
 #[derive(Parser, Debug)]
 #[command(author, version, about)]
@@ -24,7 +22,11 @@ pub struct Cli {
     pub hillshading_base_path: Option<PathBuf>,
 
     /// Hillshading countries, comma-separated, best first: where datasets overlap, the
-    /// earlier one wins, for shading and contours alike. If unset, no shading is rendered.
+    /// earlier one wins, for shading and contours alike. Each country's contours come from
+    /// table `contours_<country>`, and `contours_fallback` fills the rest. A country whose
+    /// `attribution.json` has `"feature_lines": true` masks out terrain feature lines
+    /// (cliffs, embankments, …) where its shading covers the tile. If unset, neither
+    /// shading nor contours are rendered.
     #[arg(long, env = "MAPRENDER_HILLSHADING_HIERARCHY")]
     pub hillshading_hierarchy: Option<HillshadingHierarchy>,
 
@@ -40,19 +42,6 @@ pub struct Cli {
     /// Off by default: the summaries are verbose and only wanted while chasing a stall.
     #[arg(long, env = "MAPRENDER_POOL_STATS_INTERVAL_SECS", default_value_t = 0)]
     pub pool_stats_interval_secs: u64,
-
-    /// Country contour sources. Comma-separated country codes; the token `_` includes
-    /// the global fallback source. If unset, no contours are rendered.
-    #[arg(long, env = "MAPRENDER_CONTOUR_COUNTRIES")]
-    pub contour_countries: Option<ContourCountries>,
-
-    /// Countries whose hillshading is detailed enough to convey terrain feature lines
-    /// (cliffs, embankments, …); those lines are masked out where the country's hillshading
-    /// mask covers the tile. Comma-separated country codes; they need not appear in
-    /// --hillshading-hierarchy, but a country without a hillshading dataset is ignored.
-    /// If unset, nothing is masked.
-    #[arg(long, env = "MAPRENDER_FEATURE_LINE_MASK_COUNTRIES")]
-    pub feature_line_mask_countries: Option<FeatureLineMaskCountries>,
 
     /// Per-country place type remapping for place labels, for countries tagging `place=*`
     /// more finely than the style expects. Format:
@@ -166,7 +155,7 @@ pub struct Cli {
     /// Optional overrides for `GET /licenses`, which otherwise answers from each
     /// dataset's own `<hillshading-base-path>/<key>/attribution.json` plus a built-in
     /// entry for `osm`. A JSON object keyed by code (`shading:<key>`,
-    /// `contours:<key>`, where `<key>` is a hillshading-hierarchy / contour-countries
+    /// `contours:<key>`, where `<key>` is a hillshading-hierarchy
     /// code or `_` for a global fallback), each value a list of
     /// `{"title": "…", "url": "…"}` with `url` optional. Use it for a code with no
     /// dataset directory, or to correct one without touching the data volume; it
@@ -239,21 +228,6 @@ impl Cli {
                 "min-zoom {} is greater than max-zoom {}",
                 self.min_zoom, self.max_zoom
             ));
-        }
-
-        if let Some(hierarchy) = self.hillshading_hierarchy.as_ref() {
-            let keys: HashSet<&str> = hierarchy.entries().iter().map(|e| e.country).collect();
-
-            if let Some(contour_countries) = self.contour_countries.as_ref() {
-                for entry in contour_countries.entries() {
-                    if !keys.contains(entry.country) {
-                        return Err(format!(
-                            "contour-countries country '{}' is not in hillshading-hierarchy",
-                            entry.country
-                        ));
-                    }
-                }
-            }
         }
 
         Ok(())
