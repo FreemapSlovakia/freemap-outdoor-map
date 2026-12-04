@@ -48,9 +48,8 @@
 # that box is 1.9x the country's own area, and the cutline saves it in download,
 # disk and render time together. The buffer has to be wide enough that slope at
 # the border still has neighbours to compute from, and wide enough to overlap
-# the neighbouring mosaics. Overlap is harmless: MAPRENDER_HILLSHADING_HIERARCHY
-# needs
-# `hu:at,sk,si,hr` so their LiDAR wins wherever it reaches.
+# the neighbouring mosaics. Overlap is harmless: `hu` sits after at, sk, si and hr
+# in MAPRENDER_HILLSHADING_HIERARCHY, so their LiDAR wins wherever it reaches.
 #
 # NO SMOOTHING, UNLIKE EVERY OTHER COUNTRY HERE — `smooth: null` skips the step.
 #

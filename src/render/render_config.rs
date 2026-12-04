@@ -8,16 +8,16 @@ use std::{
     sync::Arc,
 };
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
 pub struct HillshadingEntry {
     /// Pre-leaked country code, suitable for `&'static str` APIs (e.g. `HashMap` keys).
     pub country: &'static str,
-    /// Pre-leaked better-country codes.
-    pub better: Vec<&'static str>,
+    /// Every country listed before this one; their masks override this one's.
+    pub better: &'static [&'static str],
 }
 
-/// Per-country hillshading priority. Each entry is `country` or `country:better1,better2,…`
-/// where `better*` are countries whose hillshading masks override this one.
+/// Hillshading priority: comma-separated country codes, best first. A country is
+/// overridden by every country before it, so precedence is a total order by construction.
 #[derive(Clone, Debug)]
 pub struct HillshadingHierarchy(Vec<HillshadingEntry>);
 
@@ -31,58 +31,74 @@ impl FromStr for HillshadingHierarchy {
     type Err = String;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        let mut entries = Vec::new();
-        let mut seen: HashSet<String> = HashSet::new();
+        if value.contains([':', ';']) {
+            return Err(
+                "hillshading-hierarchy is a comma-separated list of countries, best first; \
+                 it cannot contain ':' or ';'"
+                    .into(),
+            );
+        }
 
-        for raw in value.split(';') {
-            let raw = raw.trim();
+        let mut countries: Vec<&'static str> = Vec::new();
+        let mut seen: HashSet<&str> = HashSet::new();
 
-            if raw.is_empty() {
+        for raw in value.split(',') {
+            let country = raw.trim();
+
+            if country.is_empty() {
                 return Err("hillshading-hierarchy entry cannot be empty".into());
             }
 
-            let (country_str, better_strs) = match raw.split_once(':') {
-                Some((c, b)) => {
-                    let country = c.trim().to_string();
-                    let better: Vec<String> = b.split(',').map(|x| x.trim().to_string()).collect();
-
-                    if better.iter().any(std::string::String::is_empty) {
-                        return Err(format!(
-                            "empty better-country code in hillshading-hierarchy entry '{raw}'"
-                        ));
-                    }
-
-                    (country, better)
-                }
-                None => (raw.to_string(), Vec::new()),
-            };
-
-            if country_str.is_empty() {
+            if !seen.insert(country) {
                 return Err(format!(
-                    "empty country code in hillshading-hierarchy entry '{raw}'"
+                    "duplicate country '{country}' in hillshading-hierarchy"
                 ));
             }
 
-            if !seen.insert(country_str.clone()) {
-                return Err(format!(
-                    "duplicate country '{country_str}' in hillshading-hierarchy"
-                ));
-            }
-
-            let country: &'static str = Box::leak(country_str.into_boxed_str());
-            let better: Vec<&'static str> = better_strs
-                .into_iter()
-                .map(|s| -> &'static str { Box::leak(s.into_boxed_str()) })
-                .collect();
-
-            entries.push(HillshadingEntry { country, better });
+            countries.push(Box::leak(country.to_string().into_boxed_str()));
         }
 
-        if entries.is_empty() {
-            return Err("hillshading-hierarchy cannot be empty".into());
-        }
+        let countries: &'static [&'static str] = Box::leak(countries.into_boxed_slice());
 
-        Ok(Self(entries))
+        Ok(Self(
+            countries
+                .iter()
+                .enumerate()
+                .map(|(i, &country)| HillshadingEntry {
+                    country,
+                    better: &countries[..i],
+                })
+                .collect(),
+        ))
+    }
+}
+
+#[cfg(test)]
+mod hillshading_hierarchy_tests {
+    use super::HillshadingHierarchy;
+    use std::str::FromStr;
+
+    #[test]
+    fn better_is_everything_before() {
+        let h = HillshadingHierarchy::from_str("sk, at,cz").expect("parsed");
+        let better: Vec<(&str, Vec<&str>)> = h
+            .entries()
+            .iter()
+            .map(|e| (e.country, e.better.to_vec()))
+            .collect();
+
+        assert_eq!(
+            better,
+            [("sk", vec![]), ("at", vec!["sk"]), ("cz", vec!["sk", "at"])]
+        );
+    }
+
+    #[test]
+    fn rejects_bad_lists() {
+        assert!(HillshadingHierarchy::from_str("at:sk;sk").is_err());
+        assert!(HillshadingHierarchy::from_str("at,,sk").is_err());
+        assert!(HillshadingHierarchy::from_str("at,sk,at").is_err());
+        assert!(HillshadingHierarchy::from_str("").is_err());
     }
 }
 

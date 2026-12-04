@@ -157,7 +157,7 @@ fn render_uncut(
                 cc.set_operator(cairo::Operator::In);
                 mask::paint_whole(cc, &shading_surface, fade_alpha)?;
                 cc.set_operator(cairo::Operator::DestOut);
-                for &better_country in &entry.better {
+                for &better_country in entry.better {
                     if let Some((_, Some(bc_mask))) =
                         country_masks.iter().find(|(c, _)| *c == better_country)
                     {
@@ -256,7 +256,7 @@ fn render_uncut(
             let combined = mask::compose(ctx, |cc| {
                 mask::paint_whole(cc, mask_surface, 1.0)?;
                 cc.set_operator(cairo::Operator::DestOut);
-                for &bc in &entry.better {
+                for &bc in entry.better {
                     if countries_with_contour_data.contains(bc)
                         && let Some((_, Some(bc_mask))) =
                             country_masks.iter().find(|(c, _)| *c == bc)

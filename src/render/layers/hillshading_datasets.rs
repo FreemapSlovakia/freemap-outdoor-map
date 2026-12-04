@@ -337,9 +337,8 @@ impl Drop for DatasetGuard<'_> {
 
 /// Create a lazily-loading dataset pool restricted to the hillshadings referenced by
 /// `hierarchy` (plus the `_` global fallback) and by `feature_line_mask_countries`, whose
-/// masks may come from countries that are not shaded themselves. Every `better` code is
-/// validated to also be a `country` key, so the `country` keys cover the full set of
-/// datasets the hierarchy references. Names outside this set are never opened from disk.
+/// masks may come from countries that are not shaded themselves. Names outside this set
+/// are never opened from disk.
 pub fn load_hillshading_datasets(
     base: impl AsRef<Path>,
     hierarchy: &HillshadingHierarchy,

@@ -439,7 +439,7 @@ needs `rsync -X` to keep them. A tile without the attribute is served with its c
 unknown.
 
 The API names a dataset by a namespaced code — `osm`, `shading:<key>`, `contours:<key>`,
-where `<key>` is a `--hillshading-hierarchy` / `--contour-countries` key or `_` for a global
+where `<key>` is a `--hillshading-hierarchy` / `--contour-countries` country or `_` for a global
 fallback source. Codes are namespaced because a region's shading and its contours can come
 from different sources under different licences.
 

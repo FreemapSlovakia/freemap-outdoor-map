@@ -23,9 +23,8 @@ pub struct Cli {
     #[arg(long, env = "MAPRENDER_HILLSHADING_BASE_PATH")]
     pub hillshading_base_path: Option<PathBuf>,
 
-    /// Per-country hillshading priority. Format:
-    /// `<country>[:<better-csv>][;<country>[:<better-csv>]…]`. Order matters.
-    /// If unset, no shading is rendered.
+    /// Hillshading countries, comma-separated, best first: where datasets overlap, the
+    /// earlier one wins, for shading and contours alike. If unset, no shading is rendered.
     #[arg(long, env = "MAPRENDER_HILLSHADING_HIERARCHY")]
     pub hillshading_hierarchy: Option<HillshadingHierarchy>,
 
@@ -167,8 +166,8 @@ pub struct Cli {
     /// Optional overrides for `GET /licenses`, which otherwise answers from each
     /// dataset's own `<hillshading-base-path>/<key>/attribution.json` plus a built-in
     /// entry for `osm`. A JSON object keyed by code (`shading:<key>`,
-    /// `contours:<key>`, where `<key>` is a hillshading-hierarchy / contour-country
-    /// key or `_` for a global fallback), each value a list of
+    /// `contours:<key>`, where `<key>` is a hillshading-hierarchy / contour-countries
+    /// code or `_` for a global fallback), each value a list of
     /// `{"title": "…", "url": "…"}` with `url` optional. Use it for a code with no
     /// dataset directory, or to correct one without touching the data volume; it
     /// replaces whatever the dataset said. Titles are not localized.
@@ -245,22 +244,11 @@ impl Cli {
         if let Some(hierarchy) = self.hillshading_hierarchy.as_ref() {
             let keys: HashSet<&str> = hierarchy.entries().iter().map(|e| e.country).collect();
 
-            for entry in hierarchy.entries() {
-                for better in &entry.better {
-                    if !keys.contains(better) {
-                        return Err(format!(
-                            "hillshading-hierarchy entry '{}' references unknown better-country '{better}'",
-                            entry.country
-                        ));
-                    }
-                }
-            }
-
             if let Some(contour_countries) = self.contour_countries.as_ref() {
                 for entry in contour_countries.entries() {
                     if !keys.contains(entry.country) {
                         return Err(format!(
-                            "contour-countries country '{}' is not a key in hillshading-hierarchy",
+                            "contour-countries country '{}' is not in hillshading-hierarchy",
                             entry.country
                         ));
                     }

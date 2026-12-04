@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 ///
 /// Codes are namespaced — `osm`, `shading:<key>`, `contours:<key>` — because a
 /// region's shading and its contours can come from different sources under
-/// different licences. `<key>` is the hillshading-hierarchy / contour-country key
+/// different licences. `<key>` is a hillshading-hierarchy / contour-countries code
 /// (`sk`, `de_by`, …), or `_` for a global fallback source. Titles and URLs are
 /// not here; a client resolves the codes through `GET /licenses`.
 ///
