@@ -1,0 +1,55 @@
+# Greece, shaded from GEM-15 15 m instead of the global GEDTM30 fallback.
+#
+# NO OPEN NATIONAL DTM. The Hellenic Cadastre holds a national DTM but licenses
+# it, so there is nothing to wait for here — only someone to ask. GEM-15 at 15 m
+# serves the whole country meanwhile.
+#
+# SOURCE IS /mnt/osm/gr/gr_dtm.tif — GEM-15 v1.1.0 DTM clipped to the country
+# plus 10 km, voids filled from Copernicus GLO-30 and the river corridors the
+# solver skips closed by a gdal_fillnodata pass masked to the donor footprint.
+#
+# EPSG:3035 IS THE SOURCE'S OWN GRID, not a national one, because GEM-15 has no
+# single CRS to inherit — its tiles are per-tile UTM. LAEA is equal-area, so the
+# pixel is not conformal, and Greece is the worst case in this series: sampling
+# 40k random points inside the country polygon gives a median anisotropy of
+# 0.96% and a maximum of 1.83% off Crete, which reads a 30 deg slope as 30.45
+# deg — 1.3 of one 8-bit shading step. Visible only if something is compared
+# against a conformal render; EPSG:2100 would remove it if that ever matters.
+#
+# NO SMOOTHING, UNLIKE EVERY OTHER COUNTRY HERE — `smooth: null` skips the step.
+# GEM-15 is already 1 m stereo predictions averaged to 15 m, so there is no
+# survey noise to take out and the filter only removed real relief.
+use lib/gdal.nu
+use lib/shading.nu
+
+const EPSG      = "EPSG:3035"
+const DATA_ROOT = "/mnt/osm/gr"
+const SRC       = "/mnt/osm/gr/gr_dtm.tif"
+
+gdal require-proj $EPSG "shading-gr.nu"
+
+if not ($SRC | path exists) {
+    error make {msg: $"($SRC) is missing — run /mnt/osm/gem15/queue-gr.sh"}
+}
+
+shading run {
+    code:      "gr"
+    src:       $SRC
+    unscale:   false                             # Float32 metres, not scaled ints
+    data_root: $DATA_ROOT
+    tiles_dir: $"($DATA_ROOT)/tiles"
+    out_tif:   $"($DATA_ROOT)/gr-shading.tif"
+    nodata:    "-9999"
+    zoom:      13
+    parallel:  12
+    tmpdir:    "/dev/shm"
+    step:      30000                             # m; 2000 px at 15 m
+    collar:    150                               # 10 px of context for -compute_edges
+    crop:      3
+    clamp:     true                              # single raster, extent not step-aligned
+    fill_md:   5                                 # px; the big voids are already closed
+    dem_tr:    15                                # m; nothing to gain upsampling a 15 m source
+    smooth:    null                              # see header: nothing to smooth
+    prefilter: null
+    grid:      {kind: "pinned", x0: 1500000, y0: 1000000, id_width: 3}
+}
