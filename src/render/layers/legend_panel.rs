@@ -53,6 +53,8 @@ pub struct Entry {
 struct Line {
     text: String,
     width: f64,
+    /// Whether the whole label, not just this line, is set in the Greek font.
+    greek: bool,
 }
 
 enum Row {
@@ -102,6 +104,7 @@ impl Panel {
         let title = decoration.title.as_ref().map(|title| Line {
             text: title.clone(),
             width: measure_line(title, &title_flo()),
+            greek: false,
         });
 
         let top = PADDING + title.as_ref().map_or(0.0, |_| TITLE_SIZE * 1.6);
@@ -397,7 +400,10 @@ fn draw_line(
         &line.text,
         &TextOptions {
             placements: &[(0.0, 0.0)],
-            flo: *flo,
+            flo: FontAndLayoutOptions {
+                greek: line.greek,
+                ..*flo
+            },
             halo_width: 0.0,
             halo_opacity: 0.0,
             ..Default::default()
@@ -417,7 +423,9 @@ fn wrap(text: &str, flo: &FontAndLayoutOptions) -> Vec<Line> {
         let mut buf = buffer.borrow_with(font_system);
         buf.set_wrap(Wrap::WordOrGlyph);
         buf.set_size(Some(MAX_LABEL_WIDTH as f32), None);
-        buf.set_text(text, &label_attrs(flo), Shaping::Advanced, None);
+        let greek = flo.with_label(text).greek;
+
+        buf.set_text(text, &label_attrs(text, flo), Shaping::Advanced, None);
         buf.shape_until_scroll(true);
 
         buf.layout_runs()
@@ -430,6 +438,7 @@ fn wrap(text: &str, flo: &FontAndLayoutOptions) -> Vec<Line> {
                 (!text.is_empty()).then(|| Line {
                     text: text.to_owned(),
                     width: f64::from(run.line_w),
+                    greek,
                 })
             })
             .collect()

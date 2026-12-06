@@ -236,7 +236,7 @@ psql < sql/additional.sql
 
 ## Fonts
 
-Install fonts referenced from [fonts.conf](./fonts.conf) and upon running `freemap-outdoor-map` set its pathname to environment variable `FONTCONFIG_FILE`.
+The renderer loads every font in `MAPRENDER_FONTS_PATH` (`--fonts-path`) and consults no system fonts. Point it at a copy of [fonts/](./fonts): labels are set in PT Sans, Greek ones in Noto Sans. A missing family produces no error, only fallback glyphs.
 
 ## Running
 

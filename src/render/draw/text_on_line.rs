@@ -374,7 +374,7 @@ impl ClusterInfo {
 /// Cluster positions, ink extents, and logical extents are all relative to
 /// the cluster's pen origin (at the baseline).
 fn collect_clusters(text: &str, flo: &FontAndLayoutOptions) -> Vec<ClusterInfo> {
-    let attrs = label_attrs(flo);
+    let attrs = label_attrs(text, flo);
 
     let text = label_text(text, flo);
 
@@ -514,6 +514,12 @@ fn label_clusters(parts: &[LabelPart], flo: &FontAndLayoutOptions) -> Rc<[Cluste
     }
 
     let mut out = Vec::new();
+
+    // One font for every part, and the images centred on its metrics.
+    let flo = &parts.iter().fold(*flo, |flo, part| match part {
+        LabelPart::Text(text) => flo.with_label(text),
+        LabelPart::Image(_) => flo,
+    });
 
     let (top, bottom) = shaped_clusters("x", flo)
         .first()

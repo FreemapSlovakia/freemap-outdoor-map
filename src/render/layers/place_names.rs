@@ -264,6 +264,7 @@ pub fn render(
                     weight: Weight::BOLD,
                     letter_spacing,
                     style: if italic { Style::Italic } else { Style::Normal },
+                    ..FontAndLayoutOptions::default()
                 },
                 halo_width,
                 halo_opacity: 0.9,

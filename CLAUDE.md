@@ -51,8 +51,9 @@ up before editing it.
 - `MAPRENDER_TILE_VARIANTS` defines the routes. The main variant's path is `/`,
   so its tiles are `/{z}/{x}/{y}`; caches live in `/fm/data4/X-tiles/<variant>/`.
 
-The renderer logs no country list at boot. Verify a deploy by requesting a tile
-and reading `x-attribution`: `cba,o,sba` is contours+OSM+shading for `ba`.
+At boot the renderer logs only the feature-line countries (`Feature lines masked
+by: …`), not the hierarchy. Verify a deploy by requesting a tile and reading
+`x-attribution`: `cba,o,sba` is contours+OSM+shading for `ba`.
 
 ### Contour tables
 

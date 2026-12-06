@@ -69,6 +69,8 @@ impl From<&TextOptions<'_>> for HaloPaint {
 
 /// Width of `text` laid out on one line, in logical pixels.
 pub fn measure_line(text: &str, flo: &FontAndLayoutOptions) -> f64 {
+    let attrs = label_attrs(text, flo);
+
     let text = label_text(text, flo);
 
     with_font_system(|font_system| {
@@ -77,7 +79,7 @@ pub fn measure_line(text: &str, flo: &FontAndLayoutOptions) -> f64 {
 
         let mut buf = buffer.borrow_with(font_system);
         buf.set_size(Some(f32::INFINITY), None);
-        buf.set_text(&text, &label_attrs(flo), Shaping::Advanced, None);
+        buf.set_text(&text, &attrs, Shaping::Advanced, None);
         buf.shape_until_scroll(true);
 
         buf.layout_runs()
@@ -99,9 +101,9 @@ pub fn draw_text(
 
     let flo = &options.flo;
 
-    let text = label_text(text, flo);
+    let base_attrs = label_attrs(text, flo);
 
-    let base_attrs = label_attrs(flo);
+    let text = label_text(text, flo);
 
     let line_height = flo.size;
     let metrics = Metrics::new(flo.size as f32, line_height as f32);
