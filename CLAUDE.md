@@ -73,15 +73,36 @@ schema is `height_m smallint, wkb_geometry`.
 ### Flushing the tile cache
 
 Write `zoom/x/y` lines, one per tile, to
-`$MAPRENDER_EXPIRES_BASE_PATH/YYYYMMDD/HHMMSS.mmm.tiles` as `freemap`.
+`$MAPRENDER_EXPIRES_BASE_PATH/YYYYMMDD/HHMMSS.mmm.tiles` as `freemap`; on fm5
+that is `/home/freemap/X/active/expires`. Build the list locally from a lon/lat
+bbox:
+
+```sh
+python3 -c '
+import math
+W, S, E, N = 19.2, 34.7, 29.8, 41.85  # Greece, ~10 km buffer
+def t(lon, lat, z=8):
+    n = 2**z
+    return int((lon + 180) / 360 * n), int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
+(x0, y0), (x1, y1) = t(W, N), t(E, S)
+for x in range(x0, x1 + 1):
+    for y in range(y0, y1 + 1):
+        print(f"8/{x}/{y}")' > cover.tiles
+```
+
+Then copy it to fm5 and, as `freemap`, `cp` it to a dotfile in `expires/` and
+`mv` that into `expires/YYYYMMDD/`, so the watcher never reads a half-written
+file. Use the country's real bbox, not a 3035 raster's extent reprojected: the
+rotated grid's bounding box spills far into the neighbours.
 
 - The directory is `YYYYMMDD` with **no dashes**. A wrong name is consumed and
   purges nothing.
 - `MAPRENDER_INVALIDATE_MIN_ZOOM=8`, so a z8 cover is enough; it cascades.
 - One file invalidates every variant, `main` and `kst` alike.
 - The renderer **deletes the file after processing**, so the file disappearing is
-  success, not failure. Confirm in the journal (`Processing …`) and by counting
-  what is left under `/fm/data4/X-tiles/`.
+  success, not failure. Confirm in the journal (`sudo journalctl -u
+  freemap-outdoor-map`, `Processing …`) and by counting what is left under
+  `/fm/data4/X-tiles/<variant>/13/<x>/<y>…` in the z13 box.
 
 ## fm6 (elevation API, terrain, dem-pyramid)
 
