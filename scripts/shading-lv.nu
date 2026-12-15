@@ -46,8 +46,20 @@
 #   window maps onto exactly one source block and the cut never straddles two.
 #
 # dem_tr 4 IS 2.18 GROUND METRES, the closest match to the 2 m the other 1 m
-#   sources hand the contour pipeline. dem_tr 2 would be 1.09 ground m and turn
-#   smooth2m into 420 GB.
+#   sources hand the contour pipeline. dem_tr 2 would be 1.09 ground m and take
+#   smooth2m from 33 GiB to about 130.
+#
+# TODO: 4 does not divide STEP (4891.9698 / 4 = 1222.99), so no two smooth2m
+#   tiles share a 4 m grid and gdalbuildvrt floors each one into place --
+#   GDAL ignores a fractional DstRect rather than resampling it. Measured in
+#   latvia_dem.vrt: every tile displaced from its true position, median 2.1 m,
+#   max 4.0 m (2.18 ground m), with a whole-pixel jog at 3 column and 1 row
+#   seams. Vertical consequence on the steepest ground is small (median 0.03 m,
+#   max 0.62 m over 120 points at Kuldiga, Gaizinkalns and Sigulda), so the
+#   deployed contours stand. The fix is dem_tr: (4 * $PX17) -- 4.777 projected
+#   m, 2.61 ground m -- which makes STEP / dem_tr exactly 1024 and every origin
+#   a whole multiple. It needs the whole shading pass re-run: smooth2m is a
+#   by-product of it, and the window tiles would all have to be dropped first.
 #
 # UNSCALE, AND NODATA IS THE Int32 SENTINEL. Heights are Int32 in 2 mm steps, so
 #   the windows need -unscale to carry real metres into gdaldem and the smoother.
@@ -98,6 +110,9 @@ if not ($SRC_VRT | path exists) {
 
 let src_z17 = $"($DATA_ROOT)/filled2_z17.vrt"
 
+# Existence alone decides, and the view freezes the source geometry: if
+# build-lv-dtm.sh is re-run and filled2.vrt comes back with a different extent,
+# delete this file or the new coverage is read away with no error.
 if not ($src_z17 | path exists) {
     print $"==> building the z17 view of ($SRC_VRT)"
     let tmp = $"($src_z17).part"
@@ -131,8 +146,10 @@ shading run {
     smooth:    {filter: 11, norm_diff: 16, num_iter: 6, max_diff: 6}
     prefilter: null
 
-    # Pinned to the z13 tile corner below the extent (2317010, 7484138), so the
-    # window grid is the block grid. Deriving it from the extent was the Belgium
-    # trap: every window id moves and a resumable run restarts from nothing.
+    # A z13 corner, so the window grid is the block grid. The extent's own
+    # corner (2333469.599490, 7489605.779495) is already one; this pin is 4
+    # tiles west and 2 south of it, which is why ids start at c004r022.
+    # Deriving it from the extent was the Belgium trap: every window id moves
+    # and a resumable run restarts from nothing.
     grid:      {kind: "pinned", x0: 2313901.720249, y0: 7479821.839874, id_width: 3}
 }
