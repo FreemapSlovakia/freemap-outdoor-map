@@ -44,10 +44,11 @@ up before editing it.
 - `MAPRENDER_HILLSHADING_HIERARCHY` is a comma list ordered **best first**: where
   datasets overlap, the earlier one wins, for shading and contours alike. Rank by
   source resolution (the `final.tif` pixel size); a 15 m source goes last.
-- `MAPRENDER_CONTOUR_COUNTRIES` is a flat comma list; `_` is the global fallback
-  and stays last.
-- `MAPRENDER_FEATURE_LINE_MASK_COUNTRIES` is only for shading detailed enough to
-  convey cliffs on its own. **15 m is not** — leave GEM-15 countries out.
+- Every hierarchy country also turns on its contours from `contours_<cc>`; the
+  renderer refuses to start if that table or its GiST index is missing.
+- `"feature_lines": true` in a dataset's `attribution.json` masks cliffs and
+  embankments under its shading. Only for shading detailed enough to convey
+  them on its own. **15 m is not** — leave GEM-15 countries without it.
 - `MAPRENDER_TILE_VARIANTS` defines the routes. The main variant's path is `/`,
   so its tiles are `/{z}/{x}/{y}`; caches live in `/fm/data4/X-tiles/<variant>/`.
 
@@ -90,10 +91,11 @@ for x in range(x0, x1 + 1):
         print(f"8/{x}/{y}")' > cover.tiles
 ```
 
-Then copy it to fm5 and, as `freemap`, `cp` it to a dotfile in `expires/` and
-`mv` that into `expires/YYYYMMDD/`, so the watcher never reads a half-written
-file. Use the country's real bbox, not a 3035 raster's extent reprojected: the
-rotated grid's bounding box spills far into the neighbours.
+Then copy it to fm5 and, as `freemap`, write it outside `expires/` and `mv` it
+into `expires/YYYYMMDD/`. The watcher reads dotfiles too, so staging inside
+`expires/` hands it a half-written file. Use the country's real bbox, not a
+3035 raster's extent reprojected: the rotated grid's bounding box spills far
+into the neighbours.
 
 - The directory is `YYYYMMDD` with **no dashes**. A wrong name is consumed and
   purges nothing.
@@ -147,9 +149,8 @@ Everything up to step 6 is additive and invisible; 6 and 8 are what users see.
    Verify rows, owner, index.
 6. fm5 config: back up `/etc/freemap-outdoor-map.env`, insert `<cc>` into
    `MAPRENDER_HILLSHADING_HIERARCHY` after every finer source and before every
-   coarser one, add `<cc>` before `_` in `MAPRENDER_CONTOUR_COUNTRIES`, leave the
-   feature-line mask alone for a 15 m source. Restart
-   `freemap-outdoor-map.service`.
+   coarser one. Restart `freemap-outdoor-map.service`; it refuses to start if
+   step 5 is incomplete.
 7. Verify: request a tile, expect `c<cc>,o,s<cc>` in `x-attribution`, and a
    control tile in a neighbouring country unchanged.
 8. Flush: z8 cover of the buffered extent into the expires directory. Confirm
