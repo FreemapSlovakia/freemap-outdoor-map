@@ -38,7 +38,7 @@
 def feature_line_keys [] {
   [
     at be_vlg be_wal cz de_bb de_bw de_by de_hb de_he de_hh de_mv de_ni de_nw de_rp
-    de_sh de_sl de_sn de_st de_th dk en es hr lu nl no pl se si sk wls
+    de_sh de_sl de_sn de_st de_th dk ee en es hr lu lv nl no pl se si sk wls
   ]
 }
 
@@ -485,6 +485,15 @@ def sources [] {
         {
           title: "MNT LiDAR 2024: Administration du cadastre et de la topographie (CC0)"
           url: "https://data.public.lu/en/datasets/lidar-2024-releve-3d-du-territoire-luxembourgeois/"
+        }
+      ]
+    }
+    {
+      key: "lv"
+      sources: [
+        {
+          title: "Latvian airborne laser scanning, cycle 1, class 2 ground (CC BY 4.0): Latvijas Ģeotelpiskās informācijas aģentūra — modified"
+          url: "https://www.lgia.gov.lv/en/atvertie-dati"
         }
       ]
     }
