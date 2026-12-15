@@ -35,8 +35,8 @@ contours run {
     epsg:         "EPSG:990049"
     interval:     10
     # Five offset passes. gdal_contour holds every unclosed line, about 55 MB a
-    # level measured on Turkey, and Ukraine tops out on Hoverla at 2061 m — so
-    # one pass would carry ~206 levels and 11 GB. Five carry ~41 each.
+    # level measured on Turkey, and Ukraine spans -392 m (the Kryvyi Rih iron-ore
+    # pits) to 2057 m — so one pass would carry ~245 levels and 13 GB.
     off_interval: 50
     parallel_off: 2
     cachemax_mb:  2048
