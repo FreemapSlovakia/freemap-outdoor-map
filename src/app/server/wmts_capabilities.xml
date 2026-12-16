@@ -251,15 +251,6 @@
         <MatrixWidth>262144</MatrixWidth>
         <MatrixHeight>262144</MatrixHeight>
       </TileMatrix>
-      <TileMatrix>
-        <ows:Identifier>19</ows:Identifier>
-        <ScaleDenominator>1066.36479192</ScaleDenominator>
-        <TopLeftCorner>-20037508.3428 20037508.3428</TopLeftCorner>
-        <TileWidth>256</TileWidth>
-        <TileHeight>256</TileHeight>
-        <MatrixWidth>524288</MatrixWidth>
-        <MatrixHeight>524288</MatrixHeight>
-      </TileMatrix>
     </TileMatrixSet>
     <TileMatrixSet>
       <ows:Identifier>webmercator_2x</ows:Identifier>
@@ -434,15 +425,6 @@
         <TileHeight>512</TileHeight>
         <MatrixWidth>262144</MatrixWidth>
         <MatrixHeight>262144</MatrixHeight>
-      </TileMatrix>
-      <TileMatrix>
-        <ows:Identifier>19</ows:Identifier>
-        <ScaleDenominator>533.182395962</ScaleDenominator>
-        <TopLeftCorner>-20037508.3428 20037508.3428</TopLeftCorner>
-        <TileWidth>512</TileWidth>
-        <TileHeight>512</TileHeight>
-        <MatrixWidth>524288</MatrixWidth>
-        <MatrixHeight>524288</MatrixHeight>
       </TileMatrix>
     </TileMatrixSet>
   </Contents>
