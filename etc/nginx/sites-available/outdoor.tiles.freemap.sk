@@ -15,13 +15,22 @@ log_format json_access escape=json
         '"upstream_addr":"$upstream_addr",'
         '"referer":"$referrer_norm",'
         '"user_agent":"$http_user_agent",'
-        '"tile":"$tile_bucket_scaled"'
+        '"tile":"$tile_bucket_scaled",'
+        '"token":"$log_token",'
+        '"tile_msg":"$tile_msg",'
+        '"origin":"$tile_origin"'
         '}';
 
 # A token in the query is a credential; it stays out of the log.
 map $args $log_args {
         "~^(?<log_a>(?:.*&)?token=)[^&]*(?<log_b>.*)$"  "${log_a}***${log_b}";
         default                                         $args;
+}
+
+# Telling tokens apart: "fm_" and 8 of the 43 random characters, 48 of 256 bits.
+map $tile_token $log_token {
+        "~^(?<log_tp>.{11})"  "${log_tp}***";
+        default               "";
 }
 
 # Premium zooms (19+) of the outdoor map, KST and the overlays are served only to
@@ -86,6 +95,38 @@ map "$remote_addr $http_user_agent" $tile_trusted_app {
         default                                            0;
 }
 
+# A CORS request names its site in Origin even where the page suppresses Referer.
+# "null" (a sandboxed frame, a local file) names nobody.
+map "$http_referer|$http_origin" $tile_origin {
+        default               "";
+        "~^\|https?://[^/]"   $http_origin;
+}
+
+# The usage rules at /tiles: a site sends its Referer (or Origin), an app its
+# own User-Agent, a web view ?app=. Only logged as tile_msg until the announced date.
+map "$http_referer$tile_origin|$http_user_agent" $tile_ident {
+        default                      app;
+        "~^[^|]+\|"                  site;
+        "~^\|Mozilla/[^|]*QGIS/"     app;
+        "~^\|Mozilla/"               none;
+        "~*^\|(?:-|Dart|okhttp|Dalvik|python[\w.-]*|aiohttp|httpx|curl|Wget|Java|Go-http-client|GuzzleHttp|axios|node(?:-fetch)?|undici|libwww-perl|Apache-HttpClient|Ruby|PHP|Faraday|reqwest|CFNetwork|WinHttp|Microsoft-CryptoAPI)?(?:[/ ;(]|$)"  none;
+}
+
+# A non-empty ?app= or a trusted app breaks the leading "0|".
+map "$tile_trusted_app$arg_app|$tile_ident|$uri" $tile_msg {
+        default  "";
+        "~^0\|none\|/(?:o/[a-z][a-z0-9_-]*/|kst/)?\d+/\d+/\d+"  unidentified;
+}
+
+# Map-area downloaders, told by User-Agent: a small area passes in the burst,
+# a bulk download is slowed to a trickle. An empty key is not limited.
+map $http_user_agent $tile_bulk_key {
+        default      "";
+        "~*^MOBAC/"  $binary_remote_addr;
+}
+
+limit_req_zone $tile_bulk_key zone=tile_bulk:1m rate=1r/s;
+
 # pass, deny, or ask the API. Without a token only the web app's teaser passes.
 map "$tile_trusted_app$tile_premium_zoom:$tile_client:$tile_token:$tile_teaser" $tile_gate {
         "~^1"              pass;
@@ -121,17 +162,9 @@ map $http_origin $cors_origin {
         "https://www.freemap.sk"  $http_origin;
         "https://www.freemap.eu"  $http_origin;
 	"https://regobs.no"       $http_origin;
+	"~*^https://[a-z0-9-]+\.freemap\.(sk|eu)$"    $http_origin;
 	"~*^https?://local\.freemap\.sk(:\d+)?$"  $http_origin;
 	"~*^https?://localhost(:\d+)?$"           $http_origin;
-}
-
-# Origins allowed the tiles only, not /export or /legend.
-map $http_origin $cors_tile_origin {
-        default $cors_origin;
-        # Regexes, as an exact key this long overflows map_hash_bucket_size.
-        "~^https://(www\.)?mountainski\.cz$"                         $http_origin;
-        "~^https://mountainski-web-production\.up\.railway\.app$"    $http_origin;
-        "~^https://(?:mapa|nahlad)\.muranskaplanina\.org$"           $http_origin;
 }
 
 # Origins allowed /legend too, not /export.
@@ -171,6 +204,9 @@ server {
         access_log /var/log/nginx/outdoor.tiles.freemap.sk.access.jsonl json_access;
 
         error_log /var/log/nginx/outdoor.tiles.freemap.sk.error.log;
+
+        limit_req zone=tile_bulk burst=3000 nodelay;
+        limit_req_status 429;
 
         if ($blocked_country) {
                 return 444;
@@ -300,8 +336,7 @@ server {
         location ~ ^/(?<base>\d+/\d+/\d+)(?:@(?<url_scale>[1234])x)?(?:\.(?:jpe?g|png))?$ {
                 # The web app's premium tiles carry Authorization, which preflights.
                 if ($request_method = OPTIONS) {
-                        add_header Access-Control-Allow-Origin $cors_tile_origin;
-                        add_header Vary Origin always;
+                        add_header Access-Control-Allow-Origin "*";
                         add_header Access-Control-Allow-Headers "Authorization";
                         add_header Access-Control-Max-Age 86400;
                         return 204;
@@ -309,8 +344,7 @@ server {
 
                 auth_request /_tile-auth;
 
-                add_header Access-Control-Allow-Origin $cors_tile_origin always;
-                add_header Vary Origin always;
+                add_header Access-Control-Allow-Origin "*" always;
                 add_header Alt-Svc 'h3=":$server_port"; ma=86400';
 
                 proxy_pass http://localhost:4000/${base}@${scale}x.jpeg$is_args$args;
@@ -320,8 +354,7 @@ server {
 
         location ~ ^/kst/(?<base>\d+/\d+/\d+)(?:@(?<url_scale>[1234])x)?(?:\.(?:jpe?g|png))?$ {
                 if ($request_method = OPTIONS) {
-                        add_header Access-Control-Allow-Origin $cors_tile_origin;
-                        add_header Vary Origin always;
+                        add_header Access-Control-Allow-Origin "*";
                         add_header Access-Control-Allow-Headers "Authorization";
                         add_header Access-Control-Max-Age 86400;
                         return 204;
@@ -329,8 +362,7 @@ server {
 
                 auth_request /_tile-auth;
 
-                add_header Access-Control-Allow-Origin $cors_tile_origin always;
-                add_header Vary Origin always;
+                add_header Access-Control-Allow-Origin "*" always;
                 add_header Alt-Svc 'h3=":$server_port"; ma=86400';
 
                 proxy_pass http://localhost:4000/kst/${base}@${scale}x.jpeg$is_args$args;
@@ -343,8 +375,7 @@ server {
         # added; a path with no variant behind it 404s at the renderer.
         location ~ ^/o/(?<variant>[a-z][a-z0-9_-]*)/(?<base>\d+/\d+/\d+)(?:@(?<url_scale>[1234])x)?(?:\.webp)?$ {
                 if ($request_method = OPTIONS) {
-                        add_header Access-Control-Allow-Origin $cors_tile_origin;
-                        add_header Vary Origin always;
+                        add_header Access-Control-Allow-Origin "*";
                         add_header Access-Control-Allow-Headers "Authorization";
                         add_header Access-Control-Max-Age 86400;
                         return 204;
@@ -352,8 +383,7 @@ server {
 
                 auth_request /_tile-auth;
 
-                add_header Access-Control-Allow-Origin $cors_tile_origin always;
-                add_header Vary Origin always;
+                add_header Access-Control-Allow-Origin "*" always;
                 add_header Alt-Svc 'h3=":$server_port"; ma=86400';
 
                 proxy_pass http://localhost:4000/o/${variant}/${base}@${scale}x.webp$is_args$args;
@@ -391,8 +421,7 @@ server {
         # rest get an image with 200, as apps like JOSM show no error tile: another
         # site is told to ask us, an app how to add a token.
         location @premium_zoom {
-                add_header Access-Control-Allow-Origin $cors_tile_origin always;
-                add_header Vary Origin always;
+                add_header Access-Control-Allow-Origin "*" always;
                 add_header Cache-Control "no-store" always;
 
                 if ($tile_client = web) {
@@ -404,8 +433,7 @@ server {
 
         location = /premium-zoom.png {
                 internal;
-                add_header Access-Control-Allow-Origin $cors_tile_origin always;
-                add_header Vary Origin always;
+                add_header Access-Control-Allow-Origin "*" always;
                 add_header Cache-Control "no-store" always;
                 alias /var/www/$premium_zoom_image;
         }
