@@ -45,6 +45,28 @@ map $request_uri $tile_premium_zoom {
         default                                           0;
 }
 
+# Tile addresses a server behind reads as another zoom than the raw address
+# shows (019, %319, //19, /./19): the gate matches the raw one, as $uri is
+# replaced in its subrequest. Only those hiding a premium zoom are refused.
+map $request_uri $tile_uri_plain {
+        default  0;
+        "~^/(?:o/[a-z][a-z0-9_-]*/|kst/)?(?:0|[1-9]\d*)/(?:0|[1-9]\d*)/(?:0|[1-9]\d*)(?:@\d+x)?(?:\.[a-z]+)?(?:@\d+x)?(?:\?|$)"  1;
+}
+
+map "$tile_uri_plain$uri" $tile_zoom_disguised {
+        default  0;
+        "~(?s)^0/(?:.+/)?\+?0*(?:19|2[0-9])/[^/]+/[^/]+/?$"  1;
+}
+
+# WMTS carries the zoom in the query, past the gate: only 0-18 are served,
+# 00-09 as the capabilities write them.
+# A repeated or percent-encoded key could hide another one.
+map $args $wmts_refused {
+        default  0;
+        "~(?:^|&)TILEMATRIX=(?!(?:0?\d|1[0-8])(?:&|$))"  1;
+        "~(?:^|&)[^=&]*%"                               1;
+}
+
 # The quarter of premium tiles the web app shows anyone, (x + 2y) % 4 == 0 as in
 # its ScaledTileLayer: x ≡ 0 (mod 4) with an even y, or x ≡ 2 with an odd y. A
 # number's residue mod 4 is that of its last two digits.
@@ -207,9 +229,15 @@ server {
 
         limit_req zone=tile_bulk burst=3000 nodelay;
         limit_req_status 429;
+        # Below error_log's level: the line would hold the raw ?token=.
+        limit_req_log_level warn;
 
         if ($blocked_country) {
                 return 444;
+        }
+
+        if ($tile_zoom_disguised) {
+                return 404;
         }
 
         if ($blocked_bot) {
@@ -248,6 +276,10 @@ server {
         }
 
         location /service {
+                if ($wmts_refused) {
+                        return 404;
+                }
+
                 proxy_pass http://localhost:4000/service;
         }
 
