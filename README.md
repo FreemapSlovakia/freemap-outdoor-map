@@ -516,6 +516,8 @@ models (Belgium's relief is two):
 }
 ```
 
+A browser opening it gets the same as an HTML page, by `Accept`.
+
 `osm` is built in. Everything else comes from each dataset's own `attribution.json`, next to
 its `final.tif` under `--hillshading-base-path`:
 

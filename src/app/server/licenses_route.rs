@@ -18,7 +18,7 @@ use std::{
 /// Titles are the rights-holder's own attribution string and the licence's name
 /// — the same in every language — so the document is not localized and one `ETag`
 /// covers it for every client.
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct License {
     pub title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -59,11 +59,31 @@ fn shading_only() -> Vec<String> {
 const SHADING: &str = "shading";
 const CONTOURS: &str = "contours";
 
+/// One representation of the dictionary.
+struct Document {
+    content_type: &'static str,
+    body: Bytes,
+    etag: String,
+}
+
+impl Document {
+    fn new(content_type: &'static str, body: String) -> Self {
+        let mut hasher = DefaultHasher::new();
+        body.hash(&mut hasher);
+
+        Self {
+            content_type,
+            etag: format!("\"{:016x}\"", hasher.finish()),
+            body: Bytes::from(body),
+        }
+    }
+}
+
 /// The `code -> sources` dictionary, pre-serialized: it is the same bytes for
 /// every request and only changes when the operator adds a dataset.
 pub struct LicenseCatalog {
-    body: Bytes,
-    etag: String,
+    json: Document,
+    html: Document,
     titles: Arc<BTreeMap<String, Vec<String>>>,
 }
 
@@ -172,10 +192,7 @@ impl LicenseCatalog {
     }
 
     fn new(licenses: &BTreeMap<String, Vec<License>>) -> Self {
-        let body = serde_json::to_string(licenses).expect("serialize licenses");
-
-        let mut hasher = DefaultHasher::new();
-        body.hash(&mut hasher);
+        let json = serde_json::to_string(licenses).expect("serialize licenses");
 
         let titles = licenses
             .iter()
@@ -188,26 +205,100 @@ impl LicenseCatalog {
             .collect();
 
         Self {
-            etag: format!("\"{:016x}\"", hasher.finish()),
-            body: Bytes::from(body),
+            json: Document::new("application/json", json),
+            html: Document::new("text/html; charset=utf-8", render_html(licenses)),
             titles: Arc::new(titles),
         }
     }
 }
 
+/// The dictionary as a plain page, for a person following an attribution link.
+/// Codes with the same sources share a row.
+fn render_html<'a>(licenses: impl IntoIterator<Item = (&'a String, &'a Vec<License>)>) -> String {
+    let mut rows: Vec<(Vec<&str>, &Vec<License>)> = Vec::new();
+
+    for (code, sources) in licenses {
+        match rows.iter_mut().find(|row| row.1 == sources) {
+            Some(row) => row.0.push(code),
+            None => rows.push((vec![code], sources)),
+        }
+    }
+
+    let mut html = String::from(
+        "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\
+         <meta name=\"viewport\" content=\"width=device-width\">\
+         <title>Map data sources</title><style>\
+         body{font:16px/1.4 sans-serif;margin:1em}\
+         td,th{padding:.4em .8em;text-align:left;vertical-align:top;border-bottom:1px solid #ccc}\
+         </style></head><body><h1>Map data sources</h1>\
+         <table><tr><th>Source</th><th>Used for</th></tr>\n",
+    );
+
+    for (codes, sources) in rows {
+        html.push_str("<tr><td>");
+
+        for (i, source) in sources.iter().enumerate() {
+            if i > 0 {
+                html.push_str("<br>");
+            }
+
+            let title = escape_html(&source.title);
+
+            match source.url.as_deref().filter(|url| url.starts_with("http")) {
+                Some(url) => {
+                    html.push_str(&format!("<a href=\"{}\">{title}</a>", escape_html(url)));
+                }
+                None => html.push_str(&title),
+            }
+        }
+
+        html.push_str(&format!(
+            "</td><td>{}</td></tr>\n",
+            escape_html(&codes.join(", "))
+        ));
+    }
+
+    html.push_str("</table></body></html>\n");
+
+    html
+}
+
+fn escape_html(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+/// Whether `Accept` is a browser opening the page. XHTML tells it: every browser
+/// lists it, while Java's default `Accept` ranks plain `text/html` above `*/*`.
+fn prefers_html(accept: &str) -> bool {
+    accept.trim() == "text/html" || accept.contains("application/xhtml+xml")
+}
+
 pub async fn get(State(state): State<AppState>, headers: HeaderMap) -> Response<Body> {
-    let catalog = &state.licenses;
+    let html = headers
+        .get(header::ACCEPT)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(prefers_html);
+
+    let document = if html {
+        &state.licenses.html
+    } else {
+        &state.licenses.json
+    };
 
     // Revalidate rather than hard-cache: a client holding a code it cannot resolve
     // is the failure this endpoint exists to prevent, and a 304 costs nothing.
     let builder = Response::builder()
-        .header(header::ETAG, &catalog.etag)
+        .header(header::ETAG, &document.etag)
+        .header(header::VARY, "Accept")
         .header(header::CACHE_CONTROL, "no-cache");
 
     if headers
         .get(header::IF_NONE_MATCH)
         .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value.split(',').any(|tag| tag.trim() == catalog.etag))
+        .is_some_and(|value| value.split(',').any(|tag| tag.trim() == document.etag))
     {
         return builder
             .status(StatusCode::NOT_MODIFIED)
@@ -217,16 +308,16 @@ pub async fn get(State(state): State<AppState>, headers: HeaderMap) -> Response<
 
     builder
         .status(StatusCode::OK)
-        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::CONTENT_TYPE, document.content_type)
         // A refcount bump, not a copy of the whole dictionary.
-        .body(Body::from(catalog.body.clone()))
+        .body(Body::from(document.body.clone()))
         .expect("licenses body")
 }
 
 #[cfg(test)]
 mod tests {
-    use super::LicenseCatalog;
-    use std::{fs, path::PathBuf};
+    use super::{License, LicenseCatalog, prefers_html, render_html};
+    use std::{collections::BTreeMap, fs, path::PathBuf};
 
     fn dataset(base: &std::path::Path, key: &str, body: &str) {
         let dir = base.join(key);
@@ -235,7 +326,7 @@ mod tests {
     }
 
     fn body(catalog: &LicenseCatalog) -> String {
-        String::from_utf8(catalog.body.to_vec()).expect("utf-8 body")
+        String::from_utf8(catalog.json.body.to_vec()).expect("utf-8 body")
     }
 
     fn scratch(name: &str) -> PathBuf {
@@ -331,5 +422,46 @@ mod tests {
         assert!(!body(&catalog).contains("shading:sk"));
         assert_eq!(warnings.len(), 1, "{warnings:?}");
         assert!(warnings[0].contains("parse "));
+    }
+
+    #[test]
+    fn only_a_browser_navigation_prefers_html() {
+        assert!(prefers_html(
+            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+        ));
+        assert!(prefers_html("text/html"));
+        assert!(!prefers_html("*/*"));
+        assert!(!prefers_html(""));
+        assert!(!prefers_html("application/json"));
+        assert!(!prefers_html(
+            "text/html, image/gif, image/jpeg, *; q=.2, */*; q=.2"
+        ));
+    }
+
+    #[test]
+    fn html_escapes_and_merges_codes_with_the_same_sources() {
+        let source = |title: &str, url: &str| {
+            vec![License {
+                title: title.to_owned(),
+                url: Some(url.to_owned()),
+            }]
+        };
+
+        let html = render_html(&BTreeMap::from([
+            (
+                "contours:at".to_owned(),
+                source("A & <b>", "https://x/?a=1&b=\""),
+            ),
+            (
+                "shading:at".to_owned(),
+                source("A & <b>", "https://x/?a=1&b=\""),
+            ),
+            ("shading:sk".to_owned(), source("B", "javascript:alert(1)")),
+        ]));
+
+        assert!(html.contains(
+            "<a href=\"https://x/?a=1&amp;b=&quot;\">A &amp; &lt;b&gt;</a></td><td>contours:at, shading:at</td>"
+        ));
+        assert!(html.contains("<td>B</td><td>shading:sk</td>"));
     }
 }
