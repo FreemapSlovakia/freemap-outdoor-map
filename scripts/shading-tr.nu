@@ -9,12 +9,13 @@
 # SOURCE IS /mnt/osm/tr/tr_dtm.tif — GEM-15 v1.1.0 DTM clipped to the country
 # plus 10 km, voids filled from Copernicus GLO-30.
 #
-# NO close-river-voids.sh PASS HERE, unlike Bosnia and Serbia. What it closes is
-# an interior void the donor can answer for, and every hole left inside Turkey's
-# cutline is water the donor is void over too: the sea fringe inside the buffer
-# (99 529 km2, one component along all four coasts), Lake Van (3 572 km2), and
-# the Keban and Karakaya reservoirs. Measured 2026-12-06, 11.75% of the cutline
-# area, with no river corridor among the 1391 holes.
+# close-river-voids.sh THEN remask-voids.sh, which is what makes the source
+# usable: 64.513% of the cutline is valid, against 63.416% from the GLO-30 fill
+# alone. The remask keeps a pixel only where the donor has a value or the source
+# already had one. The donor arm keeps gdal_fillnodata's -md from smearing 1.5 km
+# of coastal land height into the sea; the source arm keeps Ararat, whose
+# Copernicus tiles are withheld along the Armenia and Azerbaijan border, so the
+# donor alone deleted Turkey's highest peak.
 #
 # LAEA CENTRED ON TURKEY, NOT EPSG:3035 LIKE THE REST OF THIS SERIES. Turkey is
 # 2000-3100 km from the 52N 10E origin of LAEA Europe, where the equal-area
