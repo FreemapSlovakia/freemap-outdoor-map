@@ -19,7 +19,7 @@ use geo::{
 use rustc_hash::FxHashMap;
 use std::{
     cell::RefCell,
-    f64::consts::{PI, TAU},
+    f64::consts::{FRAC_1_SQRT_2, PI, TAU},
     rc::Rc,
 };
 
@@ -324,11 +324,45 @@ fn stroke_lines(
     stroke(cr, c, collect)
 }
 
-/// A water drop, pointing up.
+/// A diagonal band, cut by the square, from its top left.
+fn path_backslash(cr: &Context, width: f64) {
+    let cut = width * FRAC_1_SQRT_2;
+
+    path_points(
+        cr,
+        [
+            (0.0, 0.0),
+            (cut, 0.0),
+            (1.0, 1.0 - cut),
+            (1.0, 1.0),
+            (1.0 - cut, 1.0),
+            (0.0, cut),
+        ],
+    );
+}
+
+/// A diagonal band, cut by the square, from its bottom left.
+fn path_slash(cr: &Context, width: f64) {
+    let cut = width * FRAC_1_SQRT_2;
+
+    path_points(
+        cr,
+        [
+            (0.0, 1.0),
+            (0.0, 1.0 - cut),
+            (1.0 - cut, 0.0),
+            (1.0, 0.0),
+            (1.0, cut),
+            (cut, 1.0),
+        ],
+    );
+}
+
+/// A water drop, pointing right.
 fn path_drop(cr: &Context) {
-    // The tip's lines touch the round part 60° either side of its top.
-    cr.move_to(0.5, 0.12);
-    cr.arc(0.5, 0.62, 0.25, -PI / 6.0, 7.0 * PI / 6.0);
+    // The tip's lines touch the round part 60° either side of the tip's direction.
+    cr.move_to(0.88, 0.5);
+    cr.arc(0.38, 0.5, 0.25, PI / 3.0, 5.0 * PI / 3.0);
     cr.close_path();
 }
 
@@ -336,7 +370,7 @@ fn path_drop(cr: &Context) {
 const SHAPE_FIT: f64 = 0.7;
 
 /// Shapes that reach the edges of the square by design.
-const EDGE_TO_EDGE: [&str; 11] = [
+const EDGE_TO_EDGE: [&str; 17] = [
     "bar",
     "stripe",
     "upper",
@@ -348,6 +382,12 @@ const EDGE_TO_EDGE: [&str; 11] = [
     "backslash",
     "slash",
     "frame",
+    "circle",
+    "diamond_line",
+    "triangle_line",
+    "wheel",
+    "cross",
+    "x",
 ];
 
 /// Paints a foreground shape centred in the unit square and shrunk to [`SHAPE_FIT`] of it, so
@@ -360,6 +400,7 @@ fn paint_foreground(cr: &Context, c: Color, shape: &str, collect: Collect) -> ca
     // Halves are placed by their whole, so that they meet it and each other.
     let whole = match shape {
         "diamond_left" | "diamond_right" => "diamond",
+        "bowl" | "upper_bowl" => "dot",
         _ => shape,
     };
 
@@ -367,7 +408,12 @@ fn paint_foreground(cr: &Context, c: Color, shape: &str, collect: Collect) -> ca
         return paint_shape(cr, c, shape, collect);
     };
 
-    let scale = (SHAPE_FIT / w.max(h)).min(1.0);
+    let shape_fit = if shape.ends_with("arrow") {
+        0.84
+    } else {
+        SHAPE_FIT
+    };
+    let scale = (shape_fit / w.max(h)).min(1.0);
 
     cr.save()?;
     cr.translate(0.5, 0.5);
@@ -424,9 +470,6 @@ fn paint_shape(cr: &Context, c: Color, shape: &str, collect: Collect) -> cairo::
         return cr.restore();
     }
 
-    // Where a diagonal band `T` wide meets the square's edge.
-    const DIAGONAL: f64 = T * std::f64::consts::FRAC_1_SQRT_2;
-
     match shape {
         "bar" => cr.rectangle(0.0, T, 1.0, T),
         "stripe" => cr.rectangle(T, 0.0, T, 1.0),
@@ -435,8 +478,8 @@ fn paint_shape(cr: &Context, c: Color, shape: &str, collect: Collect) -> cairo::
         "left" => cr.rectangle(0.0, 0.0, 0.5, 1.0),
         "right" => cr.rectangle(0.5, 0.0, 0.5, 1.0),
         "rectangle" => cr.rectangle(0.25, 0.25, 0.5, 0.5),
-        "corner" => path_points(cr, [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0)]),
-        "corner_left" => path_points(cr, [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)]),
+        "corner" => path_points(cr, [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)]),
+        "corner_left" => path_points(cr, [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0)]),
         "drop" => path_drop(cr),
         "shield" | "crest" => {
             cr.move_to(0.2, 0.15);
@@ -466,13 +509,13 @@ fn paint_shape(cr: &Context, c: Color, shape: &str, collect: Collect) -> cairo::
         "arrow" => path_points(
             cr,
             [
-                (0.1, 0.42),
-                (0.55, 0.42),
-                (0.55, 0.2),
+                (0.08, 0.37),
+                (0.5, 0.37),
+                (0.5, 0.13),
                 (0.92, 0.5),
-                (0.55, 0.8),
-                (0.55, 0.58),
-                (0.1, 0.58),
+                (0.5, 0.87),
+                (0.5, 0.63),
+                (0.08, 0.63),
             ],
         ),
         "house" => path_points(
@@ -486,10 +529,32 @@ fn paint_shape(cr: &Context, c: Color, shape: &str, collect: Collect) -> cairo::
             ],
         ),
         "trapezoid" => path_points(cr, [(0.3, 0.25), (0.7, 0.25), (0.88, 0.75), (0.12, 0.75)]),
-        "tower" => {
-            cr.rectangle(0.25, 0.15, 0.5, 0.2);
-            cr.rectangle(0.37, 0.35, 0.26, 0.5);
-        }
+        // Battlements, a widening body and a door.
+        "tower" => path_points(
+            cr,
+            [
+                (0.22, 0.12),
+                (0.34, 0.12),
+                (0.34, 0.23),
+                (0.45, 0.23),
+                (0.45, 0.12),
+                (0.55, 0.12),
+                (0.55, 0.23),
+                (0.66, 0.23),
+                (0.66, 0.12),
+                (0.78, 0.12),
+                (0.78, 0.4),
+                (0.7, 0.4),
+                (0.75, 0.88),
+                (0.58, 0.88),
+                (0.58, 0.68),
+                (0.42, 0.68),
+                (0.42, 0.88),
+                (0.25, 0.88),
+                (0.3, 0.4),
+                (0.22, 0.4),
+            ],
+        ),
         "hexagon" => path_points(
             cr,
             (0..6).map(|i| {
@@ -499,7 +564,11 @@ fn paint_shape(cr: &Context, c: Color, shape: &str, collect: Collect) -> cairo::
         ),
         "dot" => cr.arc(0.5, 0.5, 0.3, 0.0, TAU),
         "bowl" => {
-            cr.arc(0.5, 0.3, 0.35, 0.0, PI);
+            cr.arc(0.5, 0.5, 0.35, 0.0, PI);
+            cr.close_path();
+        }
+        "upper_bowl" => {
+            cr.arc(0.5, 0.5, 0.35, PI, TAU);
             cr.close_path();
         }
         "turned_T" => {
@@ -511,35 +580,18 @@ fn paint_shape(cr: &Context, c: Color, shape: &str, collect: Collect) -> cairo::
             cr.rectangle(0.2, 0.68, 0.6, 0.17);
         }
         "cross" => {
-            cr.rectangle(0.1, 0.415, 0.8, 0.17);
-            cr.rectangle(0.415, 0.1, 0.17, 0.8);
+            cr.rectangle(0.0, 0.375, 1.0, 0.25);
+            cr.rectangle(0.375, 0.0, 0.25, 1.0);
         }
-        // Diagonal bands of width `T`, cut by the square.
-        "backslash" => path_points(
-            cr,
-            [
-                (0.0, 0.0),
-                (DIAGONAL, 0.0),
-                (1.0, 1.0 - DIAGONAL),
-                (1.0, 1.0),
-                (1.0 - DIAGONAL, 1.0),
-                (0.0, DIAGONAL),
-            ],
-        ),
-        "slash" => path_points(
-            cr,
-            [
-                (0.0, 1.0),
-                (0.0, 1.0 - DIAGONAL),
-                (1.0 - DIAGONAL, 0.0),
-                (1.0, 0.0),
-                (1.0, DIAGONAL),
-                (DIAGONAL, 1.0),
-            ],
-        ),
+        "backslash" => path_backslash(cr, T),
+        "slash" => path_slash(cr, T),
+        "x" => {
+            path_backslash(cr, 0.22);
+            path_slash(cr, 0.22);
+        }
         "diamond_line" => {
-            path_points(cr, [(0.5, 0.15), (0.85, 0.5), (0.5, 0.85), (0.15, 0.5)]);
-            cr.set_line_width(0.12);
+            path_points(cr, [(0.5, 0.07), (0.93, 0.5), (0.5, 0.93), (0.07, 0.5)]);
+            cr.set_line_width(0.08);
             return stroke(cr, c, collect);
         }
         "drop_line" => {
@@ -549,15 +601,18 @@ fn paint_shape(cr: &Context, c: Color, shape: &str, collect: Collect) -> cairo::
         }
         "wheel" => {
             cr.save()?;
-            cr.arc(0.5, 0.5, 0.35, 0.0, TAU);
+            cr.arc(0.5, 0.5, 0.415, 0.0, TAU);
             cr.close_path();
-            cr.set_line_width(0.1);
+            cr.set_line_width(0.09);
             stroke(cr, c, collect)?;
 
             for i in 0..6 {
                 let a = f64::from(i) * PI / 3.0;
                 cr.move_to(0.5, 0.5);
-                cr.line_to(0.35f64.mul_add(a.cos(), 0.5), 0.35f64.mul_add(a.sin(), 0.5));
+                cr.line_to(
+                    0.415f64.mul_add(a.cos(), 0.5),
+                    0.415f64.mul_add(a.sin(), 0.5),
+                );
             }
 
             cr.set_line_width(0.06);
@@ -568,11 +623,11 @@ fn paint_shape(cr: &Context, c: Color, shape: &str, collect: Collect) -> cairo::
             return cr.restore();
         }
         "fork" => {
-            cr.move_to(0.5, 0.9);
+            cr.move_to(0.9, 0.5);
             cr.line_to(0.5, 0.5);
-            cr.line_to(0.18, 0.12);
+            cr.line_to(0.12, 0.18);
             cr.move_to(0.5, 0.5);
-            cr.line_to(0.82, 0.12);
+            cr.line_to(0.12, 0.82);
             cr.set_line_width(0.15);
             return stroke(cr, c, collect);
         }
@@ -604,18 +659,9 @@ fn paint_shape(cr: &Context, c: Color, shape: &str, collect: Collect) -> cairo::
             cr.set_line_width(0.17);
             return stroke(cr, c, collect);
         }
-        "x" => {
-            return stroke_lines(
-                cr,
-                c,
-                collect,
-                0.17,
-                [((0.15, 0.15), (0.85, 0.85)), ((0.85, 0.15), (0.15, 0.85))],
-            );
-        }
         "circle" => {
-            cr.arc(0.5, 0.5, 0.3, 0.0, TAU);
-            cr.set_line_width(0.15);
+            cr.arc(0.5, 0.5, 0.415, 0.0, TAU);
+            cr.set_line_width(0.09);
             return stroke(cr, c, collect);
         }
         // Not a foreground on the wiki, but used as one for a sign with a coloured border.
@@ -630,8 +676,9 @@ fn paint_shape(cr: &Context, c: Color, shape: &str, collect: Collect) -> cairo::
             return stroke(cr, c, collect);
         }
         "triangle_line" => {
-            path_points(cr, [(0.5, 0.18), (0.85, 0.8), (0.15, 0.8)]);
-            cr.set_line_width(0.12);
+            // TODO a disc or ring background cuts its bottom corners
+            path_points(cr, [(0.5, 0.125), (0.913, 0.9), (0.087, 0.9)]);
+            cr.set_line_width(0.08);
             return stroke(cr, c, collect);
         }
         "arch" => {
@@ -642,13 +689,16 @@ fn paint_shape(cr: &Context, c: Color, shape: &str, collect: Collect) -> cairo::
             return stroke(cr, c, collect);
         }
         "shell" | "shell_modern" => {
-            // Rays fanning out from the left edge.
+            // Rays fanning out from the left edge, or from the top.
             let rays = (0..7).map(|i| {
                 let a = (f64::from(i) - 3.0) * 0.22;
-                (
-                    (0.12, 0.5),
-                    (0.7f64.mul_add(a.cos(), 0.12), 0.7f64.mul_add(a.sin(), 0.5)),
-                )
+                let (along, across) = (0.7f64.mul_add(a.cos(), 0.12), 0.7f64.mul_add(a.sin(), 0.5));
+
+                if shape == "shell" {
+                    ((0.5, 0.12), (across, along))
+                } else {
+                    ((0.12, 0.5), (along, across))
+                }
             });
 
             return stroke_lines(cr, c, collect, 0.07, rays);
@@ -670,8 +720,14 @@ enum TextFit {
     /// As tall as the shapes, or less to fit its width, which may exceed theirs so that a ref
     /// of a few characters stays readable.
     Large,
-    /// Within a disc or ring around it, which leaves a narrow text room to be taller.
-    Round,
+    /// Within a disc or ring of this inner diameter, which leaves a narrow text room to be taller.
+    Round(f64),
+    /// Within the opening of a `diamond_line`.
+    Diamond,
+    /// Within the opening of a `triangle_line`, at its bottom, where it is the widest.
+    Triangle,
+    /// Over a shape, reaching out of it.
+    Medium,
     /// Small enough to fit in a shape.
     Small,
 }
@@ -718,14 +774,24 @@ fn paint_text(
 
     let scale = match fit {
         TextFit::Large => (SHAPE_FIT / h).min(0.9 / w),
-        // The corners of its ink box at a ring's inside edge, less a margin.
-        TextFit::Round => (0.88 / w.hypot(h)).min(0.8 / h),
+        // The corners of its ink box at the inside edge.
+        TextFit::Round(diameter) => (diameter / w.hypot(h)).min(0.9 * diameter / h),
+        // The corners of its ink box at the inside edges, which are 0.75 apart at the middle.
+        TextFit::Diamond => (0.74 / (w + h)).min(0.5 / h),
+        // The top corners of its ink box at the inside edges.
+        TextFit::Triangle => (0.67 / 1.07f64.mul_add(h, w)).min(0.5 / h),
+        TextFit::Medium => (0.62 / h).min(0.88 / w.hypot(h)),
         TextFit::Small => (0.5 / h).min(0.55 / w),
+    };
+
+    let center_y = match fit {
+        TextFit::Triangle => (h * scale).mul_add(-0.5, 0.83),
+        _ => 0.5,
     };
 
     cr.save()?;
     cr.new_path();
-    cr.translate(0.5, 0.5);
+    cr.translate(0.5, center_y);
     cr.scale(scale, scale);
     cr.translate(-f64::midpoint(x1, x2), -f64::midpoint(y1, y2));
 
@@ -793,24 +859,45 @@ fn paint_content(
     }
 
     if let Some((text, c)) = &symbol.text {
-        // A centred shape or a frame is meant to hold the text, which, larger, would spill
-        // out of it; one in the colour around it does not show, and holds nothing.
+        // A shape in the colour around it does not show, and holds nothing.
         let ground = symbol.background.map(|(c, kind)| match kind {
             Background::Frame | Background::Circle => colors::WHITE,
             Background::Square | Background::Round => c,
         });
 
-        let within_shape = symbol.foregrounds.iter().any(|(c, shape)| {
-            (shape == "frame" || !EDGE_TO_EDGE.contains(&shape.as_str())) && Some(*c) != ground
-        });
+        let mut visible = symbol
+            .foregrounds
+            .iter()
+            .filter(|(c, _)| Some(*c) != ground)
+            .map(|(_, shape)| shape.as_str());
 
-        let fit = if within_shape {
+        let over_shape = visible.clone().any(|shape| !EDGE_TO_EDGE.contains(&shape));
+
+        // Out of the shape, a text in the colour around it would not show, and one without a
+        // background would spill on the map.
+        let must_fit = ground.is_none_or(|ground| ground == *c);
+
+        let within_lines = visible
+            .clone()
+            .any(|shape| matches!(shape, "frame" | "rectangle_line" | "drop_line"));
+
+        // TODO a text on a `drop` is centred on the whole of it, not on its round part
+        let fit = if within_lines || over_shape && must_fit {
             TextFit::Small
+        } else if let Some(fit) = visible.find_map(|shape| match shape {
+            "circle" | "wheel" => Some(TextFit::Round(0.68)),
+            "diamond_line" => Some(TextFit::Diamond),
+            "triangle_line" => Some(TextFit::Triangle),
+            _ => None,
+        }) {
+            fit
+        } else if over_shape {
+            TextFit::Medium
         } else if matches!(
             symbol.background,
             Some((_, Background::Round | Background::Circle))
         ) {
-            TextFit::Round
+            TextFit::Round(0.88)
         } else {
             TextFit::Large
         };
@@ -848,23 +935,31 @@ fn union_outline(symbol: &Symbol) -> Option<MultiPolygon> {
 fn paint(cr: &Context, symbol: &Symbol, svg_repo: &SvgRepo) -> cairo::Result<()> {
     cr.scale(SYMBOL_SIZE, SYMBOL_SIZE);
 
-    let hairline = 0.6 / SYMBOL_SIZE;
+    // Outlines go behind the symbol, which hides their inner half: over its edge, a translucent
+    // line would show in two tones.
+    let outline_width = 2.0 * 0.6 / SYMBOL_SIZE;
 
     let Some((background, kind)) = symbol.background else {
-        paint_content(cr, symbol, None, Some(svg_repo))?;
-
         // Without a background, the shapes get the outline instead: of their union, so that
         // shapes touching or overlapping share one.
         if let Some(outline) = union_outline(symbol) {
+            cr.save()?;
             path_polygons(cr, &Geometry::MultiPolygon(outline));
             cr.set_source_color_a(colors::BLACK, 0.5);
-            cr.set_line_width(hairline);
+            cr.set_line_width(outline_width);
             cr.set_line_join(cairo::LineJoin::Round);
             cr.stroke()?;
+            cr.restore()?;
         }
 
-        return Ok(());
+        return paint_content(cr, symbol, None, Some(svg_repo));
     };
+
+    // Sets the symbol apart from the map.
+    path_background(cr, kind);
+    cr.set_source_color_a(colors::BLACK, 0.5);
+    cr.set_line_width(outline_width);
+    cr.stroke()?;
 
     let white_inside = matches!(kind, Background::Frame | Background::Circle);
 
@@ -882,7 +977,9 @@ fn paint(cr: &Context, symbol: &Symbol, svg_repo: &SvgRepo) -> cairo::Result<()>
     let inset = match kind {
         Background::Square => 0.0,
         Background::Round => 0.07,
-        Background::Frame | Background::Circle => 0.1,
+        Background::Circle => 0.1,
+        // Just under the frame's inner edge, so that no gap shows between them.
+        Background::Frame => 0.14,
     };
 
     cr.translate(inset, inset);
@@ -892,37 +989,25 @@ fn paint(cr: &Context, symbol: &Symbol, svg_repo: &SvgRepo) -> cairo::Result<()>
 
     cr.restore()?;
 
-    // Sets the symbol apart from the map; a frame or ring is drawn in its own colour.
     match kind {
         Background::Frame => {
             cr.rectangle(0.075, 0.075, 0.85, 0.85);
-            cr.set_source_color(background);
             cr.set_line_width(0.15);
         }
         Background::Circle => {
             cr.arc(0.5, 0.5, 0.44, 0.0, TAU);
-            cr.set_source_color(background);
             cr.set_line_width(0.12);
-            cr.stroke()?;
-
-            // A white ring would not show on its white disc.
-            path_background(cr, kind);
-            cr.set_source_color_a(colors::BLACK, 0.5);
-            cr.set_line_width(hairline);
         }
-        Background::Square | Background::Round => {
-            path_background(cr, kind);
-            cr.set_source_color_a(colors::BLACK, 0.5);
-            cr.set_line_width(hairline);
-        }
+        Background::Square | Background::Round => return Ok(()),
     }
 
+    cr.set_source_color(background);
     cr.stroke()
 }
 
 /// A symbol recorded once, so that a placement only replays it.
 fn record(symbol: &Symbol, svg_repo: &SvgRepo) -> Option<cairo::RecordingSurface> {
-    // Outlines centred on the square's edge reach half their width past it.
+    // Outlines reach past the square's edge.
     const MARGIN: f64 = 1.0;
 
     let surface = cairo::RecordingSurface::create(
