@@ -28,16 +28,9 @@
       <stop id="stop11" offset=".35" stop-color="#fff" stop-opacity=".16"/>
       <stop id="stop12" offset=".62" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
-    <filter id="filter2298" width="1.047548" height="1.222274" x="-.020838" y="-.097424" style="color-interpolation-filters:sRGB">
-      <feFlood id="feFlood2288" flood-color="#000" flood-opacity=".498039" result="flood"/>
-      <feComposite id="feComposite2290" in="flood" in2="SourceGraphic" operator="in" result="composite1"/>
-      <feGaussianBlur id="feGaussianBlur2292" in="composite1" result="blur" stdDeviation=".4"/>
-      <feOffset id="feOffset2294" dx=".3" dy=".3" result="offset"/>
-      <feComposite id="feComposite2296" in="SourceGraphic" in2="offset" operator="over" result="composite2"/>
-    </filter>
   </defs>
   <g id="layer1" transform="translate(-35.236 -82.047)">
-    <g id="g1856" style="filter:url(#filter2298)">
+    <g id="g1856">
       <g id="g21768" style="stroke-width:1.71199;stroke-miterlimit:4;stroke-dasharray:none" transform="matrix(.1299 0 0 .12713 58.998 79.116)">
         <path id="path21753" d="M 169.314,57.478 C 146.595,27.242 122.047,67.012 134.212,71.888 C 146.746,76.911 103.258,33.414 95.174,51.828 C 87.448,69.426 128.994,84.602 123.531,77.737 C 114.635,66.558 101.48359,78.570405 102.91051,90.991461 C 104.10196,101.36273 111.27868,104.64586 119.8737,104.64586 C 133.05627,104.64586 158.21787,95.599305 139.747,88.538 C 118.487,80.409 181.444,132.047 193.481,113.75 C 209.644,89.18 136.616,64.46 148.373,77.49 C 160.246,90.65 181.088,73.148 169.313,57.478" style="fill:url(#petalGreen);fill-opacity:1;fill-rule:evenodd;stroke:none"/>
         <path id="path21753-gloss" d="M 169.314,57.478 C 146.595,27.242 122.047,67.012 134.212,71.888 C 146.746,76.911 103.258,33.414 95.174,51.828 C 87.448,69.426 128.994,84.602 123.531,77.737 C 114.635,66.558 101.48359,78.570405 102.91051,90.991461 C 104.10196,101.36273 111.27868,104.64586 119.8737,104.64586 C 133.05627,104.64586 158.21787,95.599305 139.747,88.538 C 118.487,80.409 181.444,132.047 193.481,113.75 C 209.644,89.18 136.616,64.46 148.373,77.49 C 160.246,90.65 181.088,73.148 169.313,57.478" style="fill:url(#sheen);fill-rule:evenodd;stroke:none"/>

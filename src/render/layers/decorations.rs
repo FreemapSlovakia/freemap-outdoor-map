@@ -8,12 +8,19 @@ use crate::render::{
     },
     render_request::{AttributionDecoration, Decorations, Logo},
 };
-use cairo::{Context, LineCap, LineJoin, Rectangle};
+use cairo::{
+    Content, Context, Format, ImageSurface, LineCap, LineJoin, RecordingSurface, Rectangle,
+};
 use geo::Point;
 use gio::glib;
+use image::{GrayImage, imageops};
 
 /// Inset (in logical pixels) of every decoration from the image edges.
 const MARGIN: f64 = 12.0;
+
+/// White outline every decoration gets, reaching this far past its ink.
+const HALO: f64 = 2.0;
+const HALO_OPACITY: f64 = 0.9;
 
 /// Draw the requested cartographic decorations on top of the finished map.
 ///
@@ -27,26 +34,149 @@ pub fn render(
     attribution: &Attribution,
 ) -> cairo::Result<()> {
     let scale_bar_right = if decorations.scale_bar {
-        draw_scale_bar(ctx, context, decorations.center_lat)?
+        with_shadow(ctx, context, |c| {
+            draw_scale_bar(ctx, c, decorations.center_lat)
+        })?
     } else {
         0.0
     };
 
     if let Some(label) = &decorations.north_arrow {
-        draw_north_arrow(ctx, context, label)?;
+        with_shadow(ctx, context, |c| draw_north_arrow(ctx, c, label))?;
     }
 
     if let Some(logo) = decorations.logo {
-        draw_logo(context, logo)?;
+        with_shadow(ctx, context, |c| draw_logo(c, logo))?;
     }
 
     if let Some(decoration) = &decorations.attribution {
         let credits = compose_attribution(decoration, attribution);
 
         if !credits.is_empty() {
-            draw_attribution(ctx, context, &credits, scale_bar_right)?;
+            with_shadow(ctx, context, |c| {
+                draw_attribution(ctx, c, &credits, scale_bar_right)
+            })?;
         }
     }
+
+    Ok(())
+}
+
+/// The drop shadow under every decoration, lifting it off the map where its
+/// white halo blends into a light background.
+const SHADOW_OPACITY: f64 = 0.5;
+const SHADOW_SIGMA: f64 = 0.8;
+const SHADOW_OFFSET: f64 = 0.6;
+const MAX_SHADOW_SCALE: f64 = 4.0;
+
+/// Runs `draw` twice: into a recording, whose blurred silhouette is masked onto
+/// `context` as the shadow, then onto `context` itself. Only the decoration's
+/// own extents are rasterized, and on a vector surface the shadow lands as an
+/// image under vector decorations.
+fn with_shadow<T>(
+    ctx: &Ctx,
+    context: &Context,
+    draw: impl Fn(&Context) -> cairo::Result<T>,
+) -> cairo::Result<T> {
+    let recording = RecordingSurface::create(Content::ColorAlpha, None)?;
+
+    draw(&Context::new(&recording)?)?;
+
+    let (x, y, w, h) = recording.ink_extents();
+
+    if w > 0.0 && h > 0.0 {
+        paint_shadow(ctx.scale, context, &recording, Rectangle::new(x, y, w, h))?;
+    }
+
+    draw(context)
+}
+
+fn paint_shadow(
+    scale: f64,
+    context: &Context,
+    recording: &RecordingSurface,
+    ink: Rectangle,
+) -> cairo::Result<()> {
+    // Room for the blur to fade out on every side.
+    let pad = (SHADOW_SIGMA * 3.0).ceil();
+
+    let left = ink.x() - pad;
+    let top = ink.y() - pad;
+
+    let (logical_w, logical_h) = (
+        2.0f64.mul_add(pad, ink.width()),
+        2.0f64.mul_add(pad, ink.height()),
+    );
+
+    // A blur gains nothing from print resolution, and cairo refuses an image
+    // side past 32767 px, which a credit line at a large scale would reach.
+    let scale = scale
+        .min(MAX_SHADOW_SCALE)
+        .min(32767.0 / logical_w.max(logical_h));
+
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "kept under cairo's image limit above"
+    )]
+    let (w, h) = (
+        (logical_w * scale).floor() as u32,
+        (logical_h * scale).floor() as u32,
+    );
+
+    if w == 0 || h == 0 {
+        return Ok(());
+    }
+
+    let to_i32 = |v: u32| i32::try_from(v).map_err(|_| cairo::Error::InvalidSize);
+
+    let mut silhouette = ImageSurface::create(Format::A8, to_i32(w)?, to_i32(h)?)?;
+
+    {
+        let c = Context::new(&silhouette)?;
+        c.scale(scale, scale);
+        c.set_source_surface(recording, -left, -top)?;
+        c.paint()?;
+    }
+
+    #[expect(clippy::cast_sign_loss, reason = "a stride is positive")]
+    let stride = silhouette.stride() as usize;
+
+    let alpha: Vec<u8> = {
+        let data = silhouette
+            .data()
+            .map_err(|_| cairo::Error::SurfaceFinished)?;
+
+        data.chunks(stride)
+            .take(h as usize)
+            .flat_map(|row| row[..w as usize].iter().copied())
+            .collect()
+    };
+
+    let gray = GrayImage::from_vec(w, h, alpha).ok_or(cairo::Error::InvalidSize)?;
+
+    #[expect(clippy::cast_possible_truncation, reason = "a blur radius")]
+    let blurred = imageops::blur(&gray, (SHADOW_SIGMA * scale) as f32).into_raw();
+
+    let mut shadow = ImageSurface::create(Format::A8, to_i32(w)?, to_i32(h)?)?;
+
+    {
+        #[expect(clippy::cast_sign_loss, reason = "a stride is positive")]
+        let stride = shadow.stride() as usize;
+
+        let mut data = shadow.data().map_err(|_| cairo::Error::SurfaceFinished)?;
+
+        for (row, src) in data.chunks_mut(stride).zip(blurred.chunks(w as usize)) {
+            row[..w as usize].copy_from_slice(src);
+        }
+    }
+
+    context.save()?;
+    context.translate(left + SHADOW_OFFSET, top + SHADOW_OFFSET);
+    context.scale(1.0 / scale, 1.0 / scale);
+    context.set_source_color_a(colors::BLACK, SHADOW_OPACITY);
+    context.mask_surface(&shadow, 0.0, 0.0)?;
+    context.restore()?;
 
     Ok(())
 }
@@ -175,6 +305,7 @@ fn draw_scale_bar(ctx: &Ctx, context: &Context, center_lat: f64) -> cairo::Resul
     }
 
     const TARGET_PX: f64 = 120.0;
+    const BAR_WIDTH: f64 = 2.0;
 
     let nice_dist = nice_distance(ground_mpp * TARGET_PX);
     let bar_px = nice_dist / ground_mpp;
@@ -200,19 +331,22 @@ fn draw_scale_bar(ctx: &Ctx, context: &Context, center_lat: f64) -> cairo::Resul
     };
 
     context.save()?;
-    context.set_line_cap(LineCap::Butt);
-    context.set_line_join(LineJoin::Miter);
     context.set_dash(&[], 0.0);
 
-    // White halo underneath, then the black bar on top.
+    // White halo underneath, rounded like the other decorations' outlines,
+    // then the black bar on top, its ends kept exact.
     path(context);
-    context.set_source_color_a(colors::WHITE, 0.9);
-    context.set_line_width(4.0);
+    context.set_line_cap(LineCap::Round);
+    context.set_line_join(LineJoin::Round);
+    context.set_source_color_a(colors::WHITE, HALO_OPACITY);
+    context.set_line_width(2.0f64.mul_add(HALO, BAR_WIDTH));
     context.stroke()?;
 
     path(context);
+    context.set_line_cap(LineCap::Butt);
+    context.set_line_join(LineJoin::Miter);
     context.set_source_color(colors::BLACK);
-    context.set_line_width(2.0);
+    context.set_line_width(BAR_WIDTH);
     context.stroke()?;
     context.restore()?;
 
@@ -228,7 +362,8 @@ fn draw_scale_bar(ctx: &Ctx, context: &Context, center_lat: f64) -> cairo::Resul
                 size: 13.0,
                 ..Default::default()
             },
-            halo_width: 2.0,
+            halo_width: HALO,
+            halo_opacity: HALO_OPACITY,
             ..Default::default()
         },
     )?;
@@ -264,7 +399,8 @@ fn draw_north_arrow(ctx: &Ctx, context: &Context, label: &str) -> cairo::Result<
                 weight: cosmic_text::Weight::BOLD,
                 ..Default::default()
             },
-            halo_width: 2.0,
+            halo_width: HALO,
+            halo_opacity: HALO_OPACITY,
             ..Default::default()
         },
     )?;
@@ -284,8 +420,9 @@ fn draw_north_arrow(ctx: &Ctx, context: &Context, label: &str) -> cairo::Result<
     context.close_path();
 
     // White halo, then fill black.
-    context.set_source_color_a(colors::WHITE, 0.9);
-    context.set_line_width(3.0);
+    context.set_source_color_a(colors::WHITE, HALO_OPACITY);
+    // Half the stroke lies inside the filled arrow.
+    context.set_line_width(2.0 * HALO);
     context.stroke_preserve()?;
     context.set_source_color(colors::BLACK);
     context.fill()?;
@@ -340,7 +477,7 @@ fn visible_origin(
     renderer: &rsvg::CairoRenderer,
     viewport: &Rectangle,
 ) -> cairo::Result<(f64, f64)> {
-    // Sub-pixel precision, and a threshold that ignores the faint drop shadow.
+    // Sub-pixel precision, and a threshold past the anti-aliased fringe.
     const SCALE: f64 = 4.0;
     const MIN_ALPHA: u8 = 64;
 
@@ -440,7 +577,8 @@ fn draw_attribution(
                     max_width: f64::INFINITY,
                     ..Default::default()
                 },
-                halo_width: 2.0,
+                halo_width: HALO,
+                halo_opacity: HALO_OPACITY,
                 ..Default::default()
             },
         )?;
