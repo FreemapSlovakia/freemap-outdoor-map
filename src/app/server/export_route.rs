@@ -1,5 +1,9 @@
 use crate::{
-    app::server::{app_state::AppState, routes::ServerOptions},
+    app::server::{
+        app_state::AppState,
+        export_background::{self, ExportBackground},
+        routes::ServerOptions,
+    },
     render::{
         ATTRIBUTION_HEADER, Attribution, AttributionDecoration, CustomLayer, CustomLayerOrder,
         Decorations, Glow, ImageFormat, LabelStyle, Layers, LegendDecoration, RenderLayer,
@@ -9,7 +13,7 @@ use crate::{
 use axum::{
     body::Body,
     extract::{Json, Query, State},
-    http::{Response, StatusCode},
+    http::{HeaderMap, Response, StatusCode, header::AUTHORIZATION},
 };
 use clap::ValueEnum as _;
 use colorsys::{Rgb, RgbRatio};
@@ -43,6 +47,10 @@ pub struct ExportState {
     max_pixels: u64,
     abandon_grace: Duration,
     retention: Duration,
+    background_hosts: Vec<String>,
+    http: reqwest::Client,
+    auth_url: Option<String>,
+    premium_from_zoom: u8,
 }
 
 impl ExportState {
@@ -53,7 +61,34 @@ impl ExportState {
             max_pixels: options.max_export_pixels,
             abandon_grace: options.export_abandon_grace,
             retention: options.export_retention,
+            background_hosts: options.export_background_hosts.clone(),
+            http: export_background::http_client(),
+            auth_url: options.export_auth_url.clone(),
+            premium_from_zoom: options.export_premium_from_zoom,
         }
+    }
+}
+
+/// Response header carrying the background tiles' codes, comma-separated as
+/// their own server spells them; present only for an export with a background.
+const BACKGROUND_ATTRIBUTION_HEADER: &str = "X-Background-Attribution";
+
+/// What a finished export credits.
+#[derive(Clone, Debug)]
+struct ExportCredits {
+    attribution: Attribution,
+    background: Option<String>,
+}
+
+impl ExportCredits {
+    fn headers(&self, mut builder: axum::http::response::Builder) -> axum::http::response::Builder {
+        builder = builder.header(ATTRIBUTION_HEADER, self.attribution.encode());
+
+        if let Some(codes) = &self.background {
+            builder = builder.header(BACKGROUND_ATTRIBUTION_HEADER, codes);
+        }
+
+        builder
     }
 }
 
@@ -85,13 +120,14 @@ impl Drop for ExportJob {
 
 enum ExportStatus {
     Pending,
-    Done(Result<Attribution, ExportError>),
+    Done(Result<ExportCredits, ExportError>),
 }
 
 #[derive(Clone, Debug)]
 enum ExportError {
     Abandoned,
     Render,
+    Background,
 }
 
 impl ExportError {
@@ -99,6 +135,7 @@ impl ExportError {
         match self {
             Self::Abandoned => StatusCode::GONE,
             Self::Render => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::Background => StatusCode::BAD_GATEWAY,
         }
     }
 }
@@ -244,13 +281,6 @@ impl ExportLayer {
         Self::Buildings,
     ];
 
-    /// Whether `layers` may name it. Base layers are governed by `omit`, so
-    /// naming one here is the wrong list — the same rule `Layers::validate`
-    /// applies, asked before the set is built rather than after.
-    fn is_toggleable(self) -> bool {
-        !self.render_layers().iter().any(|layer| layer.is_base())
-    }
-
     fn render_layers(self) -> &'static [RenderLayer] {
         match self {
             Self::Shading => &[RenderLayer::Shading],
@@ -279,6 +309,7 @@ impl ExportLayer {
 pub struct ExportFeatures {
     /// Toggleable layers that are enabled. Absent keeps the server defaults; a
     /// present set explicitly turns each toggleable layer on (in set) or off.
+    /// `groundCover` and `buildings` only without `baseMap`, which draws them.
     layers: Option<HashSet<ExportLayer>>,
     /// Whether to draw the layers the map draws by itself. False makes the
     /// export an overlay of nothing but `layers`. Defaults to true.
@@ -290,6 +321,8 @@ pub struct ExportFeatures {
     /// Custom `GeoJSON` overlay layer and its rendering options. Absent means no
     /// overlay.
     custom_layer: Option<ExportCustomLayer>,
+    /// An XYZ raster beneath everything the renderer draws.
+    background: Option<ExportBackground>,
 }
 
 /// A custom `GeoJSON` overlay plus its rendering options. The options
@@ -343,13 +376,48 @@ pub struct TokenQuery {
 
 pub async fn post(
     State(state): State<AppState>,
-    Json(request): Json<ExportRequest>,
+    headers: HeaderMap,
+    Json(mut request): Json<ExportRequest>,
 ) -> Response<Body> {
     let (format, ext, content_type) = match parse_format(request.format.as_deref(), request.quality)
     {
         Ok(value) => value,
         Err(response) => return *response,
     };
+
+    let authorization = headers
+        .get(AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
+
+    if let Some(auth_url) = &state.export_state.auth_url
+        && request.zoom >= state.export_state.premium_from_zoom
+        && !is_premium(&state.export_state.http, auth_url, authorization.as_deref()).await
+    {
+        return Response::builder()
+            .status(StatusCode::FORBIDDEN)
+            .header("Content-Type", "application/json")
+            .body(Body::from(
+                json!({ "error": "premium_required" }).to_string(),
+            ))
+            .expect("premium required body");
+    }
+
+    let mut background = request
+        .features
+        .as_mut()
+        .and_then(|features| features.background.take());
+
+    if let Some(background) = &mut background {
+        background.authorization.clone_from(&authorization);
+    }
+
+    if background
+        .as_ref()
+        .is_some_and(|background| !background.is_allowed(&state.export_state.background_hosts))
+    {
+        return bad_request();
+    }
 
     let scale = request.scale.unwrap_or(1.0);
 
@@ -426,13 +494,8 @@ pub async fn post(
     if let Some(features) = &request.features
         && let Some(layers) = &features.layers
     {
-        // Skipping these would make a base layer in `layers` a silent no-op,
-        // where it used to be a 400. It is still the wrong list for them.
-        if layers.iter().any(|layer| !layer.is_toggleable()) {
-            return bad_request();
-        }
-
-        for export_layer in ExportLayer::ALL.into_iter().filter(|l| l.is_toggleable()) {
+        // A base layer named beside the base map is refused by `validate`.
+        for export_layer in ExportLayer::ALL {
             let on = layers.contains(&export_layer);
 
             for render_layer in export_layer.render_layers() {
@@ -466,8 +529,9 @@ pub async fn post(
     }
 
     // Same reason as the variant check: an overlay in an opaque format comes out
-    // on solid black, which is not what anyone asking for one wants.
-    if !layers.is_whole_map() && !format.has_alpha() {
+    // on solid black, which is not what anyone asking for one wants. Over a
+    // background it comes out on that background, on white where it has gaps.
+    if !layers.is_whole_map() && !format.has_alpha() && background.is_none() {
         return bad_request();
     }
 
@@ -586,6 +650,8 @@ pub async fn post(
                 .map(|(code, title)| (code.trim().to_owned(), single_line(title)))
                 .filter(|(_, title)| !title.is_empty())
                 .collect(),
+            // Filled in once the background's tiles are in.
+            background: Vec::new(),
         });
 
         let legend = d.legend.as_ref().map(|l| LegendDecoration {
@@ -618,6 +684,7 @@ pub async fn post(
             content_type,
         },
         render_request,
+        background,
     )
     .await;
 
@@ -639,9 +706,8 @@ pub async fn head(
     let _poller = PollerGuard::new(&job);
 
     match wait_job(&job).await {
-        Ok(attribution) => Response::builder()
-            .status(StatusCode::OK)
-            .header(ATTRIBUTION_HEADER, attribution.encode())
+        Ok(credits) => credits
+            .headers(Response::builder().status(StatusCode::OK))
             .body(Body::empty())
             .expect("head body"),
         Err(err) => Response::builder()
@@ -658,8 +724,8 @@ pub async fn get(State(state): State<AppState>, Query(query): Query<TokenQuery>)
 
     let _poller = PollerGuard::new(&job);
 
-    let attribution = match wait_job(&job).await {
-        Ok(attribution) => attribution,
+    let credits = match wait_job(&job).await {
+        Ok(credits) => credits,
         Err(err) => {
             return Response::builder()
                 .status(err.status_code())
@@ -686,14 +752,16 @@ pub async fn get(State(state): State<AppState>, Query(query): Query<TokenQuery>)
     let stream = ReaderStream::new(file);
     let body = Body::from_stream(stream);
 
-    Response::builder()
-        .status(StatusCode::OK)
-        .header("Content-Type", job.output.content_type)
-        .header(
-            "Content-Disposition",
-            format!("attachment; filename=\"{}\"", job.output.filename),
+    credits
+        .headers(
+            Response::builder()
+                .status(StatusCode::OK)
+                .header("Content-Type", job.output.content_type)
+                .header(
+                    "Content-Disposition",
+                    format!("attachment; filename=\"{}\"", job.output.filename),
+                ),
         )
-        .header(ATTRIBUTION_HEADER, attribution.encode())
         .body(body)
         .expect("download body")
 }
@@ -863,6 +931,7 @@ async fn spawn_export_job(
     token: String,
     output: ExportOutput,
     request: RenderRequest,
+    background: Option<ExportBackground>,
 ) {
     let (cancel, mut cancel_rx) = watch::channel(false);
 
@@ -889,12 +958,30 @@ async fn spawn_export_job(
 
     tokio::spawn(async move {
         let result = match wait_for_permit(&job, &export_state, &mut cancel_rx).await {
-            Some(_permit) => run_export(worker_pool, &job.output.file_path, request)
-                .await
-                .map_err(|err| {
-                    eprintln!("export render failed: {err}");
-                    ExportError::Render
-                }),
+            Some(_permit) => {
+                // Only the download is cut short: the render ends in a blocking
+                // write that no cancellation stops.
+                let prepared = tokio::select! {
+                    prepared = with_background(&export_state.http, request, background) => prepared,
+                    () = cancelled(&mut cancel_rx) => Err(ExportError::Abandoned),
+                };
+
+                match prepared {
+                    Ok((request, background)) => {
+                        run_export(worker_pool, &job.output.file_path, request)
+                            .await
+                            .map(|attribution| ExportCredits {
+                                attribution,
+                                background,
+                            })
+                            .map_err(|err| {
+                                eprintln!("export render failed: {err}");
+                                ExportError::Render
+                            })
+                    }
+                    Err(err) => Err(err),
+                }
+            }
             None => Err(ExportError::Abandoned),
         };
 
@@ -954,6 +1041,40 @@ async fn wait_for_permit(
     }
 }
 
+/// The request with its background fetched and credited, and the background's
+/// codes for the response.
+async fn with_background(
+    http: &reqwest::Client,
+    mut request: RenderRequest,
+    background: Option<ExportBackground>,
+) -> Result<(RenderRequest, Option<String>), ExportError> {
+    let Some(background) = background else {
+        return Ok((request, None));
+    };
+
+    let (image, credits) = background
+        .fetch(http, request.bbox, request.zoom, request.scale)
+        .await
+        .map_err(|err| {
+            eprintln!("export background failed: {err}");
+            ExportError::Background
+        })?;
+
+    request.background = Some(image);
+
+    if let Some(attribution) = request
+        .decorations
+        .as_mut()
+        .and_then(|decorations| decorations.attribution.as_mut())
+    {
+        attribution.background = credits.titles.iter().map(|t| single_line(t)).collect();
+    }
+
+    let codes = credits.codes.into_iter().collect::<Vec<_>>().join(",");
+
+    Ok((request, Some(codes)))
+}
+
 async fn run_export(
     worker_pool: Arc<RenderWorkerPool>,
     file_path: &Path,
@@ -976,7 +1097,7 @@ async fn get_job(state: &AppState, token: &str) -> Option<Arc<ExportJob>> {
     jobs.get(token).cloned()
 }
 
-async fn wait_job(job: &ExportJob) -> Result<Attribution, ExportError> {
+async fn wait_job(job: &ExportJob) -> Result<ExportCredits, ExportError> {
     loop {
         let notified = {
             let guard = job.status.lock().await;
@@ -988,6 +1109,27 @@ async fn wait_job(job: &ExportJob) -> Result<Attribution, ExportError> {
         };
 
         notified.await;
+    }
+}
+
+/// Whether `authorization` belongs to a premium account, by `auth_url`'s answer.
+async fn is_premium(http: &reqwest::Client, auth_url: &str, authorization: Option<&str>) -> bool {
+    let Some(authorization) = authorization else {
+        return false;
+    };
+
+    match http
+        .get(auth_url)
+        .header(reqwest::header::AUTHORIZATION, authorization)
+        .send()
+        .await
+    {
+        Ok(res) => res.status().is_success(),
+        Err(err) => {
+            eprintln!("export premium check failed: {err}");
+
+            false
+        }
     }
 }
 

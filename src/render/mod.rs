@@ -1,4 +1,6 @@
-pub use attribution::{ATTRIBUTION_HEADER, Attribution, FALLBACK_KEY, OSM as OSM_CODE};
+pub use attribution::{
+    ATTRIBUTION_HEADER, Attribution, FALLBACK_KEY, OSM as OSM_CODE, lengthen as lengthen_code,
+};
 pub use coverage::{TileCoverageRelation, tile_touches_coverage};
 pub use feature::{Feature, FeatureError, GeomError, LegendValue};
 pub use image_format::{DEFAULT_JPEG_QUALITY, ImageFormat};
@@ -15,8 +17,8 @@ pub use render_config::{
     RenderConfig,
 };
 pub use render_request::{
-    AttributionDecoration, CustomLayer, CustomLayerOrder, Decorations, Glow, LabelStyle, Layers,
-    LegendDecoration, RenderLayer, RenderRequest,
+    AttributionDecoration, Background, CustomLayer, CustomLayerOrder, Decorations, Glow,
+    LabelStyle, Layers, LegendDecoration, RenderLayer, RenderRequest,
 };
 pub use render_worker_pool::RenderWorkerPool;
 use std::path::PathBuf;

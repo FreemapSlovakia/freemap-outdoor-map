@@ -194,6 +194,28 @@ pub struct Cli {
     /// it, so it is generous rather than tight.
     #[arg(long, env = "MAPRENDER_EXPORT_RETENTION_SECS", default_value_t = 900)]
     pub export_retention_secs: u64,
+
+    /// Hosts an export may fetch its raster background and that background's
+    /// licences from, comma-separated. `example.com` also admits its subdomains.
+    /// Empty refuses every background.
+    #[arg(
+        long,
+        env = "MAPRENDER_EXPORT_BACKGROUND_HOSTS",
+        value_delimiter = ',',
+        default_value = "tiles.freemap.sk"
+    )]
+    pub export_background_hosts: Vec<String>,
+
+    /// What an export from `--export-premium-from-zoom` up asks whether its
+    /// `Authorization` is premium (a 2xx answer is yes), e.g.
+    /// `https://backend.freemap.sk/auth/check?scope=tiles:outdoor&premium=1`.
+    /// Unset, every zoom is free.
+    #[arg(long, env = "MAPRENDER_EXPORT_AUTH_URL")]
+    pub export_auth_url: Option<String>,
+
+    /// The lowest export zoom that needs premium, as the map's tiles do.
+    #[arg(long, env = "MAPRENDER_EXPORT_PREMIUM_FROM_ZOOM", default_value_t = 19)]
+    pub export_premium_from_zoom: u8,
 }
 
 impl Cli {

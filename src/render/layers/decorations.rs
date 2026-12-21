@@ -99,6 +99,14 @@ fn compose_attribution(
         }
     }
 
+    // Its codes are another server's, so they arrive as titles, ranked as a
+    // region's own dataset.
+    for title in &decoration.background {
+        if !ranked.iter().any(|(_, held)| held == title) {
+            ranked.push((1, title));
+        }
+    }
+
     ranked.sort_by_cached_key(|(rank, title)| (*rank, collation_key(title)));
 
     let mut credits = vec![
@@ -450,6 +458,8 @@ mod tests {
             )]
             .into_iter()
             .collect(),
+            // One shared with the map's own shading, named once.
+            background: vec!["DMR 5.0: ÚGKK SR".to_owned(), "GKÚ, NLC".to_owned()],
         };
 
         assert_eq!(
@@ -460,6 +470,7 @@ mod tests {
                 "©\u{a0}prispievatelia OpenStreetMap",
                 "ALS DTM Austria",
                 "DMR 5.0: ÚGKK SR",
+                "GKÚ, NLC",
                 "GEDTM30",
             ]
         );
@@ -476,6 +487,7 @@ mod tests {
             extra: Vec::new(),
             catalog: Arc::new(BTreeMap::new()),
             overrides: HashMap::new(),
+            background: Vec::new(),
         };
 
         assert_eq!(compose_attribution(&decoration, &attribution), [FREEMAP]);

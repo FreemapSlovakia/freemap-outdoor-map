@@ -19,6 +19,7 @@ pub use pois::{Look, SpringLook, drinkable_marks, look as poi_look};
 pub use routes::COLORS as ROUTE_COLORS;
 
 mod aerialway_names;
+mod background;
 mod blur_edges;
 mod bordered_area_names;
 mod borders;

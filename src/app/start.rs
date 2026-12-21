@@ -226,6 +226,9 @@ pub fn start() {
             max_parallel_exports: cli.max_parallel_exports,
             export_abandon_grace: Duration::from_secs(cli.export_abandon_grace_secs),
             export_retention: Duration::from_secs(cli.export_retention_secs),
+            export_background_hosts: cli.export_background_hosts,
+            export_auth_url: cli.export_auth_url,
+            export_premium_from_zoom: cli.export_premium_from_zoom,
             licenses,
         },
     )) {

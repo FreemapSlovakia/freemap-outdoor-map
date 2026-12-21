@@ -126,6 +126,9 @@ pub struct AttributionDecoration {
     /// string in every language, and one code can carry several of them, which
     /// a single replacement could not stand in for.
     pub overrides: HashMap<String, String>,
+    /// Titles of the datasets the raster background drew from, resolved through
+    /// its own server's licences.
+    pub background: Vec<String>,
 }
 
 impl RenderLayer {
@@ -152,11 +155,11 @@ impl RenderLayer {
 
 /// Which layers a request draws.
 ///
-/// `add` names extras to draw and `omit` names base layers to drop — never the
-/// other way round, which [`Layers::validate`] enforces. An overlay is
-/// `base_map: false` plus the extras it wants; an overlay for something that
-/// draws its own ground, an aerial image above all, is `base_map: true` with the
-/// ground omitted.
+/// `add` names layers to draw and `omit` names base layers to drop, which
+/// [`Layers::validate`] enforces. An overlay is `base_map: false` plus the
+/// layers it wants, base ones included; an overlay for something that draws its
+/// own ground, an aerial image above all, is `base_map: true` with the ground
+/// omitted.
 ///
 /// Anything but `base_map: true` with an empty `omit` leaves part of the surface
 /// unpainted, so it needs an alpha-capable format to be of any use.
@@ -164,7 +167,7 @@ impl RenderLayer {
 pub struct Layers {
     /// Whether the layers the map draws by itself are drawn at all.
     pub base_map: bool,
-    /// Extras to draw. Only [`RenderLayer`]s that are not `is_base`.
+    /// Layers to draw. A base one only without `base_map`, which draws it already.
     pub add: HashSet<RenderLayer>,
     /// Base layers to drop. Only [`RenderLayer`]s that are `is_base`.
     pub omit: HashSet<RenderLayer>,
@@ -181,7 +184,9 @@ impl Layers {
     }
 
     pub fn validate(&self) -> Result<(), String> {
-        if let Some(layer) = self.add.iter().find(|layer| layer.is_base()) {
+        if self.base_map
+            && let Some(layer) = self.add.iter().find(|layer| layer.is_base())
+        {
             return Err(format!(
                 "{layer:?} is part of the map, so it belongs in the omit list, not the render list"
             ));
@@ -198,8 +203,8 @@ impl Layers {
 
     /// Whether `layer` is drawn.
     pub fn draws(&self, layer: RenderLayer) -> bool {
-        if layer.is_base() {
-            self.base_map && !self.omit.contains(&layer)
+        if layer.is_base() && self.base_map {
+            !self.omit.contains(&layer)
         } else {
             self.add.contains(&layer)
         }
@@ -209,6 +214,31 @@ impl Layers {
     /// paints the whole surface.
     pub fn is_whole_map(&self) -> bool {
         self.base_map && self.omit.is_empty()
+    }
+}
+
+/// A raster mosaic drawn beneath everything else, fetched before the render.
+#[derive(Clone)]
+pub struct Background {
+    /// Cairo `ARgb32`: premultiplied BGRA, `stride` bytes a row.
+    pub data: Arc<Vec<u8>>,
+    pub width: i32,
+    pub height: i32,
+    pub stride: i32,
+    /// The mosaic's top-left corner in the map's logical pixels.
+    pub origin: (f64, f64),
+    /// Logical pixels per mosaic pixel.
+    pub pixel_size: f64,
+}
+
+impl std::fmt::Debug for Background {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Background")
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .field("origin", &self.origin)
+            .field("pixel_size", &self.pixel_size)
+            .finish_non_exhaustive()
     }
 }
 
@@ -225,6 +255,7 @@ pub struct RenderRequest {
     pub decorations: Option<Decorations>,
     /// Write `96 × scale` DPI into a raster image, for a file that gets printed.
     pub print_density: bool,
+    pub background: Option<Background>,
 }
 
 impl RenderRequest {
@@ -247,6 +278,7 @@ impl RenderRequest {
             legend: None,
             decorations: None,
             print_density: false,
+            background: None,
         }
     }
 }

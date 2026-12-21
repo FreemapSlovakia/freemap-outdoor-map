@@ -534,6 +534,10 @@ pub fn render(
         context.scale(scale, scale);
     }
 
+    if let Some(background) = &request.background {
+        layers::background::render(context, background, request.format, size)?;
+    }
+
     let zoom = request.zoom;
 
     let to_render = &request.layers;

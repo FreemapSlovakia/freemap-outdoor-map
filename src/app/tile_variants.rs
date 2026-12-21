@@ -239,6 +239,14 @@ mod tests {
     }
 
     #[test]
+    fn draws_a_base_layer_an_overlay_names() {
+        let v = parse("/o/x webp overlay +landcover").expect("parses");
+
+        assert!(v[0].layers.draws(RenderLayer::Landcover));
+        assert!(!v[0].layers.draws(RenderLayer::Buildings));
+    }
+
+    #[test]
     fn rejects_a_layer_in_the_wrong_list() {
         assert!(
             parse("/ +landcover")

@@ -623,6 +623,44 @@ too narrow for one column gets no panel. The export's pixel limit counts the ima
 map's width when a legend is asked for, and for WebP also keeps a side within libwebp's 16383
 px. At most 4000 items and 64 categories, each at most 200 bytes, are accepted; more is a 400.
 
+**A raster background** is drawn beneath everything the renderer draws: an orthophoto or a
+shading under the map, its overlays or nothing but the custom layer.
+
+```jsonc
+"features": {
+  "background": {
+    "url": "https://ortofoto.tiles.freemap.sk/{z}/{x}/{y}.jpg",  // XYZ template
+    "maxZoom": 20,              // its highest native zoom; scaled up past it
+    // its server's dictionary for the codes its tiles send in `X-Attribution`;
+    // omitted, the client credits the raster in `decorations.attribution.extra`
+    "licensesUrl": "https://terrain.tiles.freemap.sk/licenses"
+  },
+  "baseMap": false,
+  "layers": ["hikingTrails", "contours"]
+}
+```
+
+- With `"baseMap": false`, `layers` may also name `groundCover` and `buildings`, the parts
+  of the base map `omit` takes away beside it.
+- Every URL must be on a host in `--export-background-hosts`
+  (`MAPRENDER_EXPORT_BACKGROUND_HOSTS`, `tiles.freemap.sk` and its subdomains by default);
+  anything else is a 400, as the renderer fetches them itself.
+- The tile zoom gives the output its own pixel density (`zoom + log2(scale)`), capped at
+  `maxZoom`. A 404 tile is left transparent; any other failure fails the export with 502.
+- Over a background an overlay may be JPEG or PDF too: where the raster has no tiles, the
+  image is white.
+- The resolved titles join the burnt-in line among the datasets. The raw codes come back in
+  `X-Background-Attribution` on `HEAD`/`GET /export`, for the client to resolve against the
+  same dictionary; the header is absent for an export without a background.
+- The export's `Authorization` goes with every tile request, so the tile servers' premium
+  zooms stay theirs to grant: a tile refused for want of premium fails the export with 502.
+
+**Premium zooms.** With `--export-auth-url` (`MAPRENDER_EXPORT_AUTH_URL`) set, an export at
+`--export-premium-from-zoom` (19 by default) or above is a 403 `{"error":"premium_required"}`
+unless that URL answers its `Authorization` with a 2xx — in production
+`https://backend.freemap.sk/auth/check?scope=tiles:outdoor&premium=1`, as the tiles' gate.
+Unset, every zoom is free.
+
 ## Notes
 
 Buffer polygon for imposm:

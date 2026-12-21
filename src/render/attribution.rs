@@ -96,7 +96,8 @@ fn shorten(code: &str) -> String {
     code.to_owned()
 }
 
-fn lengthen(token: &str) -> String {
+/// A code as its tile header spells it (`sDMR5`), as `/licenses` keys it.
+pub fn lengthen(token: &str) -> String {
     let mut chars = token.chars();
 
     match (chars.next(), chars.as_str()) {

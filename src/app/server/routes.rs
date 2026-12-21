@@ -44,6 +44,9 @@ pub struct ServerOptions {
     pub max_parallel_exports: usize,
     pub export_abandon_grace: std::time::Duration,
     pub export_retention: std::time::Duration,
+    pub export_background_hosts: Vec<String>,
+    pub export_auth_url: Option<String>,
+    pub export_premium_from_zoom: u8,
     pub licenses: LicenseCatalog,
 }
 
