@@ -6,10 +6,11 @@ use crate::render::{
         font_options::FontAndLayoutOptions,
         text::{TextOptions, draw_text, measure_line},
     },
-    render_request::{AttributionDecoration, Decorations},
+    render_request::{AttributionDecoration, Decorations, Logo},
 };
-use cairo::{Context, LineCap, LineJoin};
+use cairo::{Context, LineCap, LineJoin, Rectangle};
 use geo::Point;
+use gio::glib;
 
 /// Inset (in logical pixels) of every decoration from the image edges.
 const MARGIN: f64 = 12.0;
@@ -33,6 +34,10 @@ pub fn render(
 
     if let Some(label) = &decorations.north_arrow {
         draw_north_arrow(ctx, context, label)?;
+    }
+
+    if let Some(logo) = decorations.logo {
+        draw_logo(context, logo)?;
     }
 
     if let Some(decoration) = &decorations.attribution {
@@ -289,6 +294,95 @@ fn draw_north_arrow(ctx: &Ctx, context: &Context, label: &str) -> cairo::Result<
     Ok(())
 }
 
+/// The portal logo in the top-left corner, the one corner no other decoration
+/// takes. Placed by its ink, as the SVG canvas has padding of its own.
+fn draw_logo(context: &Context, logo: Logo) -> cairo::Result<()> {
+    const HEIGHT: f64 = 28.0;
+
+    let svg: &'static [u8] = match logo {
+        Logo::Sk => include_bytes!("../logos/freemap-sk.svg"),
+        Logo::Eu => include_bytes!("../logos/freemap-eu.svg"),
+    };
+
+    let stream = gio::MemoryInputStream::from_bytes(&glib::Bytes::from_static(svg));
+
+    let handle = rsvg::Loader::new()
+        .read_stream(&stream, None::<&gio::File>, None::<&gio::Cancellable>)
+        .expect("bundled logo is valid SVG");
+
+    let renderer = rsvg::CairoRenderer::new(&handle);
+
+    let aspect = renderer
+        .intrinsic_dimensions()
+        .vbox
+        .map_or(4.0, |vb| vb.width() / vb.height());
+
+    let viewport = Rectangle::new(0.0, 0.0, HEIGHT * aspect, HEIGHT);
+
+    let (ink_x, ink_y) = visible_origin(&renderer, &viewport)?;
+
+    context.save()?;
+    context.translate(MARGIN - ink_x, MARGIN - ink_y);
+
+    let result = renderer
+        .render_document(context, &viewport)
+        .map_err(|_| cairo::Error::InvalidStatus);
+
+    context.restore()?;
+
+    result
+}
+
+/// Top-left corner of what the document visibly paints within `viewport`.
+/// Measured on a raster: librsvg's ink extents count shapes the viewport clips
+/// away, and the logos carry some far outside it.
+fn visible_origin(
+    renderer: &rsvg::CairoRenderer,
+    viewport: &Rectangle,
+) -> cairo::Result<(f64, f64)> {
+    // Sub-pixel precision, and a threshold that ignores the faint drop shadow.
+    const SCALE: f64 = 4.0;
+    const MIN_ALPHA: u8 = 64;
+
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a logo viewport is a few hundred pixels"
+    )]
+    let (w, h) = (
+        (viewport.width() * SCALE).ceil() as usize,
+        (viewport.height() * SCALE).ceil() as usize,
+    );
+
+    let mut surface = cairo::ImageSurface::create(
+        cairo::Format::ARgb32,
+        i32::try_from(w).map_err(|_| cairo::Error::InvalidSize)?,
+        i32::try_from(h).map_err(|_| cairo::Error::InvalidSize)?,
+    )?;
+
+    {
+        let context = Context::new(&surface)?;
+        context.scale(SCALE, SCALE);
+
+        renderer
+            .render_document(&context, viewport)
+            .map_err(|_| cairo::Error::InvalidStatus)?;
+    }
+
+    #[expect(clippy::cast_sign_loss, reason = "a stride is positive")]
+    let stride = surface.stride() as usize;
+
+    let data = surface.data().map_err(|_| cairo::Error::SurfaceFinished)?;
+
+    let opaque = |x: usize, y: usize| data[y * stride + x * 4 + 3] >= MIN_ALPHA;
+
+    let left = (0..w).find(|&x| (0..h).any(|y| opaque(x, y))).unwrap_or(0);
+    let top = (0..h).find(|&y| (0..w).any(|x| opaque(x, y))).unwrap_or(0);
+
+    #[expect(clippy::cast_precision_loss, reason = "a few hundred pixels")]
+    Ok((left as f64 / SCALE, top as f64 / SCALE))
+}
+
 /// Attribution text, right-aligned in the bottom-right corner, wrapped onto as
 /// many lines as the image width needs and stacked upwards from the margin.
 ///
@@ -507,6 +601,36 @@ mod tests {
         assert_eq!(nice_distance(640.0), 500.0);
         assert_eq!(nice_distance(2300.0), 2000.0);
         assert_eq!(nice_distance(0.7), 0.5);
+    }
+
+    #[test]
+    #[expect(clippy::cast_sign_loss, reason = "a stride is positive")]
+    fn logos_sit_at_the_margin() {
+        let surface = cairo::ImageSurface::create(cairo::Format::ARgb32, 200, 60).expect("surface");
+        let context = Context::new(&surface).expect("context");
+
+        draw_logo(&context, Logo::Eu).expect("eu logo");
+        draw_logo(&context, Logo::Sk).expect("sk logo");
+
+        drop(context);
+
+        let stride = surface.stride() as usize;
+        let data = surface.take_data().expect("surface data");
+
+        let inked = |x: usize, y: usize| data[y * stride + x * 4 + 3] >= 64;
+
+        let left = (0..200)
+            .find(|&x| (0..60).any(|y| inked(x, y)))
+            .expect("ink");
+        let top = (0..60)
+            .find(|&y| (0..200).any(|x| inked(x, y)))
+            .expect("ink");
+
+        // Within the anti-aliased pixel of the margin.
+        assert!(
+            (11..=12).contains(&left) && (11..=12).contains(&top),
+            "{left},{top}"
+        );
     }
 
     #[test]

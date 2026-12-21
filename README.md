@@ -570,6 +570,7 @@ at. Its own credit and the datasets it used are its to add.
 "decorations": {
   "scaleBar": true,
   "northArrow": "S",            // localized letter, omitted to skip the arrow
+  "logo": "sk",                 // "sk" or "eu": the portal's logo, top left; omitted to skip it
   "attribution": {              // omitted to skip the line
     // Whatever the exported features earn: the renderer is handed the route as
     // plain geometry, so nothing tells it which router drew one.

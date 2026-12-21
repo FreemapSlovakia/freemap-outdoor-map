@@ -83,7 +83,7 @@ pub struct CustomLayer {
 }
 
 /// Cartographic decorations drawn on top of the finished map (scale bar, north
-/// arrow, attribution), and the legend beside it. All opt-in (a `None`/`false`
+/// arrow, attribution, logo), and the legend beside it. All opt-in (a `None`/`false`
 /// field is omitted). The
 /// north-arrow label is provided by the client for localization — "N" in
 /// English but "S" (sever) in Slovak; the scale bar uses the universal SI unit
@@ -95,7 +95,17 @@ pub struct Decorations {
     pub north_arrow: Option<String>,
     pub attribution: Option<AttributionDecoration>,
     pub legend: Option<LegendDecoration>,
+    pub logo: Option<Logo>,
     pub center_lat: f64,
+}
+
+/// The portal logo drawn in the top-left corner: the map is served under both
+/// domains, so the client names the one it was exported from.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Logo {
+    Sk,
+    Eu,
 }
 
 /// A panel beside the map listing the legend items it draws. Every word on it is

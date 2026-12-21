@@ -6,7 +6,7 @@ use crate::{
     },
     render::{
         ATTRIBUTION_HEADER, Attribution, AttributionDecoration, CustomLayer, CustomLayerOrder,
-        Decorations, Glow, ImageFormat, LabelStyle, Layers, LegendDecoration, RenderLayer,
+        Decorations, Glow, ImageFormat, LabelStyle, Layers, LegendDecoration, Logo, RenderLayer,
         RenderRequest, RenderWorkerPool, bbox_size_in_pixels,
     },
 };
@@ -160,6 +160,7 @@ pub struct ExportDecorations {
     north_arrow: Option<String>,
     attribution: Option<ExportAttribution>,
     legend: Option<ExportLegend>,
+    logo: Option<Logo>,
 }
 
 /// Asks for a legend panel beside the map. Only the render knows which items it
@@ -660,7 +661,12 @@ pub async fn post(
             items: labels(&l.items),
         });
 
-        if !scale_bar && north_arrow.is_none() && attribution.is_none() && legend.is_none() {
+        if !scale_bar
+            && north_arrow.is_none()
+            && attribution.is_none()
+            && legend.is_none()
+            && d.logo.is_none()
+        {
             return None;
         }
 
@@ -669,6 +675,7 @@ pub async fn post(
             north_arrow,
             attribution,
             legend,
+            logo: d.logo,
             // Center latitude of the original WGS84 bbox, used to correct the
             // Web-Mercator scale for the scale bar.
             center_lat: f64::midpoint(request.bbox[1], request.bbox[3]),

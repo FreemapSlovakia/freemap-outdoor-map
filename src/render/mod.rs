@@ -18,7 +18,7 @@ pub use render_config::{
 };
 pub use render_request::{
     AttributionDecoration, Background, CustomLayer, CustomLayerOrder, Decorations, Glow,
-    LabelStyle, Layers, LegendDecoration, RenderLayer, RenderRequest,
+    LabelStyle, Layers, LegendDecoration, Logo, RenderLayer, RenderRequest,
 };
 pub use render_worker_pool::RenderWorkerPool;
 use std::path::PathBuf;
