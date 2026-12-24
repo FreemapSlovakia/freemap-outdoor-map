@@ -224,7 +224,7 @@ tables:
         args:
           expression: |
             tags.route == value && !(tag contains ";") ? tag : find(
-              value in ["hiking", "foot", "running"] ? ["iwn", "nwn", "rwn", "lwn"] :
+              value in ["hiking", "foot", "running", "ski", "piste"] ? ["iwn", "nwn", "rwn", "lwn"] :
               value in ["bicycle", "mtb"] ? ["icn", "ncn", "rcn", "lcn"] :
               value == "horse" ? ["ihn", "nhn", "rhn", "lhn"] : [],
               # in map(split(tag, ";"), trim(#))
