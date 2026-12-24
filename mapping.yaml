@@ -184,6 +184,7 @@ tables:
     type: relation
     relation_types:
       - route
+    multi_values: [route]
     mapping:
       route:
         - hiking
@@ -215,9 +216,19 @@ tables:
       - name: osmc:symbol
         type: string
         key: osmc:symbol
+      # Of a list, the widest network of the row's own kind of route: `network=rcn;rwn` is
+      # `rcn` for the cycling row of `route=bicycle;foot` and `rwn` for the walking one.
       - name: network
-        type: string
+        type: expression
         key: network
+        args:
+          expression: |
+            tags.route == value && !(tag contains ";") ? tag : find(
+              value in ["hiking", "foot", "running"] ? ["iwn", "nwn", "rwn", "lwn"] :
+              value in ["bicycle", "mtb"] ? ["icn", "ncn", "rcn", "lcn"] :
+              value == "horse" ? ["ihn", "nhn", "rhn", "lhn"] : [],
+              # in map(split(tag, ";"), trim(#))
+            ) ?? ""
       - name: piste_type
         type: string
         key: piste:type
@@ -228,16 +239,22 @@ tables:
     type: relation_member
     relation_types:
       - route
+    # Matched by `type`, so that a relation with a list gives one row per member. A match for
+    # each route in the list would multiply the rows of the generalized tables in every diff.
+    multi_values: [route]
     mapping:
-      route:
-        - hiking
-        - bicycle
-        - ski
-        - horse
-        - piste
-        - foot
-        - mtb
-        - running
+      type: [route]
+    filters:
+      require:
+        route:
+          - hiking
+          - bicycle
+          - ski
+          - horse
+          - piste
+          - foot
+          - mtb
+          - running
     columns:
       - name: osm_id
         type: id
