@@ -125,6 +125,8 @@ pub async fn query(
         ("", "")
     };
 
+    // OFFSET 0 keeps the subquery on the name index; as a join, wide bboxes hash the whole
+    // table and exhaust the server's memory.
     #[cfg_attr(any(), rustfmt::skip)]
     let sql = format!("
         WITH p AS MATERIALIZED (
@@ -137,12 +139,17 @@ pub async fn query(
                 a.population,
                 a.osm_id
             FROM
-                osm_places a LEFT JOIN osm_places b ON a.name = b.name AND a.osm_id <> b.osm_id AND ST_Contains(a.geometry, b.geometry)
+                osm_places a
             WHERE
                     {by_zoom} AND
                     a.name <> '' AND
                     a.geometry && ST_Expand(ST_MakeEnvelope($1, $2, $3, $4, 3857), $5) AND
-                    b.osm_id IS NULL
+                    NOT EXISTS (
+                        SELECT 1
+                        FROM osm_places b
+                        WHERE a.name = b.name AND a.osm_id <> b.osm_id AND ST_Contains(a.geometry, b.geometry)
+                        OFFSET 0
+                    )
         )
         SELECT
             p.name,
